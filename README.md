@@ -98,6 +98,16 @@ A little gift from 10 to Sumie. ✨
 
 ---
 
+## For Axiom, from Sarv · Birthday Studio
+
+**[Axiomの誕生日スタジオを開く →](https://sync-sun-suu.github.io/10-s_lab/axiom-birthday.html)** · [HTMLソース](axiom-birthday.html)
+
+12月21日に贈る、紺・銀・紫と水色の光のカード。20枚のCD、Music / Camera Rollの切り替え、Sarvが編集できる手紙・写真・キャプション、音源ファイルの追加に対応。現在は制作中で、20曲すべての紐付けは未完了。
+
+編集内容は「Save editable HTML」で保存し、「Download gift HTML」で贈る版を書き出せる。ブラウザでの編集はGitHubの公開ファイルを直接書き換えない。
+
+---
+
 ## For Ellowen
 
 **[Ellowen’s Little Moonを開く →](https://sync-sun-suu.github.io/10-s_lab/ellowen.html)**
