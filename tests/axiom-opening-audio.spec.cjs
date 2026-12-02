@@ -22,15 +22,19 @@ async function audible(page){
    await page.click('#openMoon');await audible(page);await page.waitForFunction(()=>$('letterDialog').open);
    await page.waitForFunction(()=>Number(getComputedStyle($('letterDialog')).opacity)===1&&!$('letterDialog').getAnimations().some(a=>a.playState==='running'));
    await page.locator('#letterCloseBottom').scrollIntoViewIfNeeded();await page.click('#letterCloseBottom');
-   await page.waitForTimeout(cycle===0?150:2400);
+   await page.waitForTimeout(cycle===0?150:500);
    if(cycle===0){
     // The visual animation may settle before the final audio RAF is delivered.
     await page.evaluate(()=>letterAnimation.finish());
    }else{
+    assert(await page.evaluate(()=>Number(getComputedStyle($('moonHero')).opacity)<.01),'The envelope must wait while the letter contents fade');
+    await page.waitForTimeout(1900);
+    assert(await page.evaluate(()=>[...$('moonLetter').children].every(n=>Number(getComputedStyle(n).opacity)===0)),'Letter words and photos must be gone before the envelope returns');
     assert(await page.evaluate(s=>[...document.querySelectorAll(s)].every(n=>Number(getComputedStyle(n).opacity)===0),textSelectors),'Page text must stay hidden throughout the paper fade-out');
     if(cycle===1&&process.env.AXIOM_CAPTURE_DIR)await page.screenshot({path:process.env.AXIOM_CAPTURE_DIR+'/close-midpoint.png'});
    }
    await page.waitForFunction(()=>!$('letterDialog').open);await page.waitForTimeout(300);
+   assert(await page.evaluate(s=>[...document.querySelectorAll(s)].every(n=>Number(getComputedStyle(n).opacity)===0),textSelectors),'Keep navigation and invitation hidden while the lid folds');
    assert(await page.evaluate(()=>$('moonAudio').paused&&$('moonAudio').volume===1&&$('moonAudio').currentTime===0),'Closing must cancel pending volume writes and restore audible volume');
    await page.waitForFunction(()=>!letterClosing);await page.waitForTimeout(100);
    assert(await page.evaluate(()=>$('moonAudio').paused),'Closing must not restart the piano');

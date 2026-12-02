@@ -398,10 +398,11 @@ body:has(#view-letter:checked){position:relative;min-height:100svh;background:#0
 .moonInvitation{transition:margin-top 4.2s cubic-bezier(.45,0,.35,1)}
 .moonContents{animation:moonPageBloom 3.6s ease-in-out both}
 .moonContents:not([hidden]) .moonLetter>.moonPendant{animation:moonInkBloom 3.2s .35s ease-in-out both}
-.moonConfetti i{animation-name:moonSoftScatter;animation-duration:5.2s;animation-timing-function:ease-in-out;filter:drop-shadow(0 0 3px #f5dba970)}
+.moonConfetti{overflow:hidden;overflow:clip;inset:-90px calc((100% - 100vw)/2) -180px}
+.moonConfetti i{top:calc(50% - 45px);animation-name:moonSoftScatter;animation-duration:var(--fall-time,6s);animation-timing-function:linear;filter:drop-shadow(0 0 3px #f5dba970)}
 @keyframes moonPageBloom{0%{opacity:0;transform:translateY(18px)}30%{opacity:.12}100%{opacity:1;transform:translateY(0)}}
 @keyframes moonInkBloom{0%{opacity:0;filter:blur(5px)}100%{opacity:1;filter:blur(0)}}
-@keyframes moonSoftScatter{0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}25%{opacity:.62}65%{opacity:.6}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.7) rotate(var(--spin))}}
+@keyframes moonSoftScatter{0%{opacity:0;transform:translate(-50%,-50%) scale(.4);animation-timing-function:cubic-bezier(.12,.7,.25,1)}8%{opacity:.95}34%{opacity:.9;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1) rotate(var(--spin));animation-timing-function:ease-in-out}62%{opacity:.8;transform:translate(calc(-50% + var(--dx) + var(--sway)),calc(-50% + var(--dy) + var(--drop-mid))) scale(.95) rotate(calc(var(--spin) + 32deg));animation-timing-function:ease-in-out}84%{opacity:.5}100%{opacity:0;transform:translate(calc(-50% + var(--dx) - var(--sway)),calc(-50% + var(--dy) + var(--drop))) scale(.6) rotate(calc(var(--spin) + 100deg))}}
 @media(max-width:600px){
  .moonLetterTop{font-size:12.5px}.moonBirthday{font-size:22px;line-height:1.5}
  .moonWords{font-size:14.5px;line-height:1.95}.moonWords p:first-child{font-size:16px}.moonSignature{font-size:16px}
@@ -487,7 +488,7 @@ body,body :where(h1,h2,h3,h4,p,span,b,strong,small,i,a,button,label,input,select
 button:focus-visible,a:focus-visible,input:focus-visible{outline-color:var(--sumie-gold)!important}
 .solid,.notice,.moonPhotoNote,.moonPhotoSlot:nth-child(even) .moonPhotoNote{background:#172237!important}
 .moonBackdrop{display:block!important}.wallpaper,.sky{display:none!important}
-.nav label:after{background:#e7ca8e;box-shadow:none}.nav{background:#050a16d9!important}
+.nav label:after{background:#e7ca8e;box-shadow:none}.nav{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .albumGreeting h1,.moonBirthday,.moonOutro h2{filter:none!important}
 #music .disk.silverMoon{background:none!important;border:0!important;box-shadow:none!important;filter:none!important;mask-image:none!important;-webkit-mask-image:none!important;animation:none!important;transform:none!important;overflow:visible;position:relative}
 #music .silverMoon:before,#music .silverMoon:after{content:none!important}
@@ -1513,10 +1514,10 @@ function toggleOpening(){if(!$('moonAudio').paused)pauseOpening();else playOpeni
 function scatterMoon(){
   if(moonMotion.matches)return;
   const dust=$('moonConfetti');dust.replaceChildren();
-  const radius=Math.min(235,dust.clientWidth*.46);
-  for(let i=0;i<24;i++){
-    const dot=el('i',null,'moonBurstStar'),angle=i*2.399963,reach=radius*(.55+(i%5)*.11);
-    dot.style.cssText=`--dx:${Math.cos(angle)*reach}px;--dy:${Math.sin(angle)*reach}px;--delay:${1.4+(i%6)*.15}s;--size:${5+(i%4)*2}px;--spark-color:${i%3===0?'#f2dfb8':i%3===1?'#d4b478':'#b9965f'};--spin:${i%2===0?12:-16}deg`;
+  const radius=Math.min(560,innerWidth*.47),rise=Math.min(270,innerHeight*.32);
+  for(let i=0;i<60;i++){
+    const dot=el('i',null,'moonBurstStar'),angle=i*2.399963,reach=.55+(i%7)*.075,drop=120+(i%6)*25;
+    dot.style.cssText=`--dx:${Math.cos(angle)*radius*reach}px;--dy:${Math.sin(angle)*rise*reach-35}px;--drop:${drop}px;--drop-mid:${drop*.42}px;--sway:${(i%2?1:-1)*(12+i%5*6)}px;--fall-time:${5.8+(i%5)*.25}s;--delay:${.45+(i%9)*.075}s;--size:${i%6===0?17:7+i%4*2}px;--spark-color:${i%3===0?'#f2dfb8':i%3===1?'#d4b478':'#b9965f'};--spin:${i%2===0?24:-28}deg`;
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');
     svg.setAttribute('viewBox','0 0 24 24');
     path.setAttribute('d',i%5===0?'M16 2A10 10 0 1 0 21 19 12 12 0 0 1 16 2Z':'M12 0C12.7 10.6 13.4 11.3 24 12 13.4 12.7 12.7 13.4 12 24 11.3 13.4 10.6 12.7 0 12 10.6 11.3 11.3 10.6 12 0Z');
@@ -1556,7 +1557,7 @@ function openMoonLetter(){
     letter.focus({preventScroll:true});dialog.scrollTop=0;
     requestAnimationFrame(()=>{if(dialog.open&&!letterClosing)dialog.scrollTop=0});
     fadeLetterSurrounds(0);
-    letterAnimation=dialog.animate([{opacity:0},{opacity:1}],{duration:letterFadeDuration(),easing:'ease-in-out'});
+    letterAnimation=dialog.animate([{opacity:0},{opacity:1}],{duration:letterFadeDuration(),easing:letterRevealEase});
   };
   const ended=event=>{if(event.target===cover&&event.propertyName==='transform')reveal()};
   cover.addEventListener('transitionend',ended);
@@ -1569,9 +1570,9 @@ function openMoonLetter(){
   moonOpeningTimer=setTimeout(reveal,moonMotion.matches?0:wait+80);
 }
 
-function resetMoon(scroll=false){
+function resetMoon(scroll=false,keepQuiet=false){
   clearTimeout(moonOpeningTimer);cancelMoonReveal?.();cancelMoonReveal=null;cancelEnvelopeSettle?.();cancelEnvelopeSettle=null;clearLetterSurrounds();cancelMoonArrival();moonOpened=false;pauseOpening();
-  letterAnimation?.cancel();letterClosing=false;if($('letterDialog').open)$('letterDialog').close();document.body.classList.remove('letterQuiet');document.body.style.overflow=$('letterDialog').open?'hidden':'';
+  letterAnimation?.cancel();clearLetterInk();letterClosing=false;if($('letterDialog').open)$('letterDialog').close();if(!keepQuiet)document.body.classList.remove('letterQuiet');document.body.style.overflow=$('letterDialog').open?'hidden':'';
   $('moonContents').hidden=false;$('fromYourMoon').classList.remove('opened');$('moonConfetti').replaceChildren();
   $('openMoon').setAttribute('aria-expanded','false');$('openMoon').setAttribute('aria-label','Open Sarv’s birthday card: from your moon to my star');
   $('moonInvitation').textContent='Touch the card to open';
@@ -1670,7 +1671,14 @@ function setupMoon(){
 
 let letterAnimation=null,letterClosing=false,vocalToken=0,closingVolume=null,openingAutostartPending=false,experienceReady=false,cancelMoonReveal=null,cancelEnvelopeSettle=null,letterSurroundAnimations=[];
 let openingFadeFrame=0,openingFadeToken=0;
+let letterInkAnimations=[];
 const letterFadeDuration=()=>moonMotion.matches?0:4800;
+const letterRevealEase='cubic-bezier(.25,.1,.25,1)';
+function clearLetterInk(){for(const animation of letterInkAnimations)animation.cancel();letterInkAnimations=[]}
+function fadeLetterInk(){
+ clearLetterInk();
+ letterInkAnimations=[...$('moonLetter').children].map(node=>node.animate([{opacity:getComputedStyle(node).opacity},{opacity:0}],{duration:moonMotion.matches?0:800,easing:'ease-out',fill:'forwards'}));
+}
 function cancelOpeningFade(){
  cancelAnimationFrame(openingFadeFrame);openingFadeFrame=0;openingFadeToken++;
  if(closingVolume!==null){$('moonAudio').volume=closingVolume;closingVolume=null}
@@ -1690,18 +1698,18 @@ function fadeOpeningAudio(duration){
 function clearLetterSurrounds(){
  for(const animation of letterSurroundAnimations)animation.cancel();letterSurroundAnimations=[];
 }
-function fadeLetterSurrounds(opacity){
+function fadeLetterSurrounds(opacity,closing=false){
  const nodes=[$('moonHero')];
  const starts=nodes.map(node=>Number(getComputedStyle(node).opacity));clearLetterSurrounds();
- letterSurroundAnimations=nodes.map((node,i)=>node.animate([{opacity:starts[i]},{opacity}],{duration:letterFadeDuration(),easing:'ease-in-out',fill:'forwards'}));
+ letterSurroundAnimations=nodes.map((node,i)=>node.animate(closing?[{opacity:starts[i],offset:0},{opacity:starts[i],offset:.22,easing:'ease-in-out'},{opacity,offset:1}]:[{opacity:starts[i]},{opacity}],{duration:letterFadeDuration(),easing:closing?'linear':letterRevealEase,fill:'forwards'}));
 }
 function settleEnvelopeClose(){
- if(moonMotion.matches)return;
+ if(moonMotion.matches){document.body.classList.remove('letterQuiet');return}
  const cover=$('envelopeBody').querySelector('.moonCardCover'),button=$('openMoon');
  letterClosing=true;button.setAttribute('aria-busy','true');
  let timer;
  const cleanup=()=>{clearTimeout(timer);cover.removeEventListener('transitionend',ended);button.removeAttribute('aria-busy')};
- const finish=()=>{cleanup();cancelEnvelopeSettle=null;letterClosing=false};
+ const finish=()=>{cleanup();cancelEnvelopeSettle=null;letterClosing=false;document.body.classList.remove('letterQuiet')};
  const ended=event=>{if(event.target===cover&&event.propertyName==='transform')finish()};
  cover.addEventListener('transitionend',ended);cancelEnvelopeSettle=cleanup;
  const style=getComputedStyle(cover),ms=value=>parseFloat(value)*(value.trim().endsWith('ms')?1:1000);
@@ -1711,14 +1719,14 @@ function settleEnvelopeClose(){
 async function closeFloatingLetter(){
  if(letterClosing||!moonOpened)return;letterClosing=true;clearTimeout(moonOpeningTimer);cancelMoonReveal?.();cancelMoonReveal=null;
  const dialog=$('letterDialog');
- const fromOpacity=Number(getComputedStyle(dialog).opacity);letterAnimation?.cancel();dialog.classList.add('is-closing');fadeLetterSurrounds(1);
+ const fromOpacity=Number(getComputedStyle(dialog).opacity);letterAnimation?.cancel();dialog.classList.add('is-closing');fadeLetterInk();fadeLetterSurrounds(1,true);
  const duration=letterFadeDuration();fadeOpeningAudio(duration);
  if(dialog.open){
-  const animation=letterAnimation=dialog.animate([{opacity:fromOpacity},{opacity:0}],{duration,easing:'ease-in-out',fill:'forwards'});
+  const animation=letterAnimation=dialog.animate([{opacity:fromOpacity,offset:0},{opacity:fromOpacity,offset:.22,easing:'ease-in-out'},{opacity:0,offset:1}],{duration,easing:'linear',fill:'forwards'});
   try{await animation.finished}catch{return}
   if(letterAnimation!==animation)return;
  }
- resetMoon(false);settleEnvelopeClose();$('openMoon').focus({preventScroll:true});
+ resetMoon(false,true);settleEnvelopeClose();$('openMoon').focus({preventScroll:true});
 }
 
 function stopVocal(){vocalToken++;const a=$('vocalAudio');if(!a)return;a.pause();a.currentTime=0;refreshVocal()}
@@ -1788,7 +1796,7 @@ function setupSumieExperience(){
   if(event.target.closest('button,a,label,input,textarea,select,#moonOutro'))return;
   playOpening();
  };
- document.addEventListener('pointerup',unlock);document.addEventListener('keydown',unlock);
+ document.addEventListener('pointerup',unlock);document.addEventListener('touchend',unlock,{passive:true});document.addEventListener('click',unlock);document.addEventListener('keydown',unlock);
  if(d.opening.audio)playOpening();
 }
 

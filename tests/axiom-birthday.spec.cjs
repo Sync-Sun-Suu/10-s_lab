@@ -78,6 +78,7 @@ const path=require('node:path');
    await page.waitForTimeout(150);
    assert(await page.evaluate(()=>{const b=document.querySelector('.moonBackdrop'),r=b.getBoundingClientRect();return getComputedStyle(b).position==='fixed'&&r.top===0&&r.bottom>=innerHeight-1}),`${width}/${tab} fixed background must cover viewport`);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}/${tab} overflow`);
+   assert(await page.evaluate(()=>{const s=getComputedStyle(document.querySelector('.nav'));return s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.backdropFilter==='none'}),`${width}/${tab} navigation must show the clear sky`);
   }
  }
  // A genuinely long album also covers lazy-loaded images and the footer.
