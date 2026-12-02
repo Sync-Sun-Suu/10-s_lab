@@ -25,9 +25,10 @@ const path=require('node:path');
  assert.equal(await page.evaluate(()=>d.photos[0].cap),'Kept caption');
  await page.evaluate(()=>{d.note=moonDefaults.letter;d.photos=[];renderMoon();gallery()});
  // Tab switching while the envelope is opening must not leave a latent dialog or audio.
- await page.click('#openMoon');await page.click('#label-music');await page.waitForTimeout(1400);
+ await page.click('#openMoon');await page.click('#label-music');await page.waitForTimeout(5000);
  assert(await page.evaluate(()=>!moonOpened&&!$('letterDialog').open&&$('moonAudio').paused));
- await page.click('#label-letter');await page.click('#openMoon');await page.waitForTimeout(2200);assert(await page.evaluate(()=>!$('letterDialog').open));await page.waitForTimeout(4700);
+ await page.click('#label-letter');await page.click('#openMoon');await page.waitForTimeout(4000);assert(await page.evaluate(()=>!$('letterDialog').open));await page.waitForFunction(()=>$('letterDialog').open);
+ const atStart=await page.locator('#letterDialog').boundingBox();await page.waitForTimeout(1800);const duringFade=await page.locator('#letterDialog').boundingBox();assert.deepEqual(atStart,duringFade,'The letter must fade without flying or scaling');assert(await page.evaluate(()=>{const o=Number(getComputedStyle($('letterDialog')).opacity);return o>0&&o<1}));await page.waitForTimeout(2000);
  assert(await page.evaluate(()=>$('letterDialog').open&&!$('moonAudio').paused));
  await page.locator('#letterCloseBottom').scrollIntoViewIfNeeded();await page.click('#letterCloseBottom');await page.waitForTimeout(3900);
  assert(await page.evaluate(()=>!$('letterDialog').open&&$('moonAudio').paused&&$('moonAudio').currentTime===0));
@@ -63,23 +64,33 @@ const path=require('node:path');
  await page.route('**/qa-gift.html',r=>r.fulfill({status:200,contentType:'text/html',body:exported}));
  await page.goto(new URL('qa-gift.html',url).href);await page.waitForFunction(()=>ready);
  assert(await page.evaluate(()=>d.gift&&d.opening.audio.length>1000000&&d.opening.songAudio.length>100&&$('vocalUploadLabel').hidden));
- await page.click('#openMoon');await page.waitForTimeout(6800);await page.keyboard.press('Escape');await page.waitForTimeout(3900);assert(await page.evaluate(()=>!$('letterDialog').open));
+ await page.click('#openMoon');await page.waitForTimeout(8600);await page.keyboard.press('Escape');await page.waitForTimeout(3900);assert(await page.evaluate(()=>!$('letterDialog').open));
  for(const width of [320,390,768,1280]){
   await page.setViewportSize({width,height:900});
   for(const tab of ['letter','music','album']){
    await page.click('#label-'+tab);
    await page.waitForTimeout(150);
-   assert(await page.evaluate(()=>{const b=document.querySelector('.moonBackdrop');return getComputedStyle(b).display==='block'&&b.getBoundingClientRect().bottom+scrollY>=document.documentElement.scrollHeight-2}),`${width}/${tab} background ends early`);
+   assert(await page.evaluate(()=>{const b=document.querySelector('.moonBackdrop'),r=b.getBoundingClientRect();return getComputedStyle(b).position==='fixed'&&r.top===0&&r.bottom>=innerHeight-1}),`${width}/${tab} fixed background must cover viewport`);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}/${tab} overflow`);
   }
  }
  // A genuinely long album also covers lazy-loaded images and the footer.
  await page.evaluate(()=>{const c=document.createElement('canvas');c.width=400;c.height=600;const photo=c.toDataURL();d.photos=Array.from({length:16},(_,i)=>({src:photo,cap:'Memory '+i}));gallery();tabs('album')});
  await page.waitForTimeout(500);
- assert(await page.evaluate(()=>document.documentElement.scrollHeight>2000&&document.querySelector('.moonBackdrop').getBoundingClientRect().bottom+scrollY>=document.documentElement.scrollHeight-2));
+ assert(await page.evaluate(()=>document.documentElement.scrollHeight>2000));
+ const skyBefore=await page.locator('.moonSkyTop').boundingBox();await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));await page.waitForTimeout(200);
+ assert.deepEqual(await page.locator('.moonSkyTop').boundingBox(),skyBefore,'Sky must not move with the long album');
+ assert(await page.evaluate(()=>document.querySelector('.moonBackdrop').getBoundingClientRect().bottom>=innerHeight-1));
+ assert(await page.evaluate(()=>document.querySelectorAll('.coverFrame .albumTrails').length===1&&document.querySelectorAll('#grid .albumTrails').length===0&&document.querySelectorAll('#grid .albumSpark').length===144));
+ assert(await page.evaluate(()=>getComputedStyle(document.querySelector('.albumGreeting h1')).fontFamily===getComputedStyle(document.querySelector('.moonBirthday')).fontFamily));
+ assert(await page.evaluate(()=>document.querySelectorAll('.seekStar .starDiagonals').length===2));
  assert(await page.evaluate(()=>document.querySelectorAll('#album .heart').length===0&&document.querySelectorAll('#grid .albumCelestial').length===16));
  await ctx.close();
  const reduced=await browser.newContext({reducedMotion:'reduce',viewport:{width:390,height:844}}),rp=await reduced.newPage();
  await rp.goto(url);await rp.waitForFunction(()=>ready);await rp.click('#openMoon');await rp.waitForFunction(()=>$('letterDialog').open);await rp.keyboard.press('Escape');await rp.waitForFunction(()=>!$('letterDialog').open);
- assert.deepEqual(errors,[]);await browser.close();fs.rmSync(fixtureDir,{recursive:true,force:true});console.log('PASS: migration backup, opening/closing, rapid navigation, Music/Album audio + YouTube continuity and Letter boundary, independent uploads, JSON + portable gift, full-height sky, 4 viewport widths, reduced motion.');
+ // Reopening starts at the beginning, not the previously focused bottom button.
+ await rp.click('#openMoon');await rp.waitForFunction(()=>$('letterDialog').open);await rp.locator('#letterCloseBottom').scrollIntoViewIfNeeded();await rp.click('#letterCloseBottom');await rp.waitForFunction(()=>!$('letterDialog').open);await rp.click('#openMoon');await rp.waitForFunction(()=>$('letterDialog').open);await rp.waitForTimeout(100);
+ assert(await rp.evaluate(()=>$('letterDialog').scrollTop===0));
+ assert(await rp.evaluate(()=>{const s=getComputedStyle($('letterDialog'),'::backdrop');return s.backdropFilter==='none'&&s.backgroundColor==='rgba(0, 0, 0, 0)'}));
+ assert.deepEqual(errors,[]);await browser.close();fs.rmSync(fixtureDir,{recursive:true,force:true});console.log('PASS: migration backup, opening/closing, rapid navigation, Music/Album audio + YouTube continuity and Letter boundary, independent uploads, JSON + portable gift, fixed sky, stationary fade, gold ornaments, 4 viewport widths, reduced motion.');
 })().catch(e=>{console.error(e);process.exit(1)});
