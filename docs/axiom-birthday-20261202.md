@@ -20,21 +20,28 @@ git push origin main
 
 Browser edits are independent of repository files. Before migrating a pre-v4 draft, this version keeps the original draft in IndexedDB (`axiom-birthday-studio`, `drafts`) under `<draftId>:before-sumie-20261202`. Existing import backups are kept separately. Before reverting the application, export the current studio data as well, so newly uploaded song audio remains available even to versions that do not know the new fields.
 
-## Changes
+## Current design contract after Sumie's review
 
-- Use the top-page celestial background on Letter, Music and Album, with gold typography throughout.
-- Reuse the top moon artwork for the large and small music selections, rendered in silver.
-- Lift the real letter from the envelope into a reading dialog. Long text and photos scroll within it. The bottom **Close the letter** button returns it into the envelope, fading and stopping the opening audio; Close and Escape also provide an exit. Reduced-motion mode avoids the animation.
-- Embed `star born.mp3` directly in the standalone HTML as the default opening music. Attempt playback on entry; browsers that block autoplay can start it using the envelope or visible music button.
-- Keep the opening audio, independent lyric-song upload, and Music collection tracks separate. Switching pages stops the previous player's audio. Album starts quietly; no unrequested album soundtrack is added.
-- Add gold play/pause, stop and seek bars above the lyrics, supporting local music and the existing YouTube player.
-- Preserve photos, letter content, per-track edits, local drafts, JSON transfer, editable HTML and portable gift HTML. Complete the previously truncated default song lyrics; preserve custom lyric edits.
+These are Sumie's requirements, including the constraints the initial December 2 implementation failed to carry forward. Read this section before changing the page.
+
+- All three pages use the top celestial background through the footer. A positioned body gives the absolute backdrop the full document height; mirrored tiles meet without seams. Typography is gold.
+- Music uses the original top moon artwork in silver, for both the large moon and the twenty selectors. Album photo ornaments are silver crescents and stars. Preserve natural photo proportions, phone two-column layout, and each caption's independently chosen font.
+- Keep the envelope's slow opening. Wait 3 seconds, then lift the paper into a reading dialog over 3.6 seconds with a soft fade. Long letter text and its seven photos scroll inside the paper. Preserve star and moon confetti.
+- Only one visible closing control: the small, unboxed bottom **Close the letter** button. Its 11px system font (10px on narrow screens) matches the photo-frame explanatory text. Close fades the paper back over 3.6 seconds, returns it to the envelope, and fades/stops the piano. Escape still works; reduced-motion mode skips animation. Navigation cancels pending reveals and closing work.
+- `star born.mp3` is embedded as the top piano. Attempt playback on entry, without a public Play Music button or filename. If the browser blocks audible autoplay, retry on the envelope/first eligible interaction. Closing does not arm a replay. No implementation can guarantee audible autoplay before interaction on Safari.
+- **Music ↔ Album must keep the same audio/YouTube instance and playback position, without pausing or reloading.** Only crossing into/out of Letter stops collection playback. Top piano and the top lyric-song slot are separate sources; playing the lyric song stops the piano to avoid overlap.
+- Both transports are unboxed: quiet play/pause and stop icons, one thin line, a moving star, and small elapsed/duration text. The shared collection transport moves to Album with its ongoing player. Upload/remove controls and filenames live inside Sarv's Studio; never in the public song area.
+- Preserve existing letter/photos/track edits, pre-v4 local backup, JSON transfer, editable HTML and gift HTML. No fixture assets are added to the shipped draft.
+
+## Correction to the initial implementation record
+
+Commit `6a4a979` incorrectly stopped music on every page change, added large rounded transport/button frames, shortened the letter motion, left a top Close control, and exposed song upload controls. Its backdrop also ended at the viewport boundary on long pages. These were implementation regressions, **not Sumie's design decisions**. The old validation asserted the wrong page-switch behavior and checked backdrop visibility rather than full-page coverage. Historical constraints already documented no thick round framing, a three-second delayed slow reveal, and a seamless sky through the footer. The original backup's `tabs()` confirms Music/Album continuity.
 
 Opening audio fields remain `opening.audio` / `filename`; the separate lyric song uses `opening.songAudio` / `songFilename`. `pianoInitialized` records whether the default has been applied, so removing an audio file does not cause it to reappear on reload. Both sets are validated on JSON import and retained on export.
 
 ## Validation
 
-Tested Chromium at widths 320, 390, 768 and 1280, with normal and reduced motion. Verified pre-v4 draft preservation and backup, rapid tab switching during opening, bottom-button close and audio stop, independent audio uploads, playback isolation across all three pages, JSON round trips, and a standalone gift export. No physical iOS-device test was performed; autoplay still follows browser policy.
+Validated in Chromium at 320, 390, 768 and 1280px, including full-height sky coverage on every view and a long sixteen-photo album. Regression checks cover the real delayed letter, bottom close/audio stop, rapid navigation, unchanged local audio source/token/time advancing across Music ↔ Album, a retained YouTube adapter instance, Letter isolation, Studio-only uploads, pre-v4 draft preservation, JSON round trips, portable gift HTML, and reduced motion. YouTube identity is verified with a controlled adapter; this is not a live YouTube delivery guarantee. Desktop/tablet and mobile screenshots are inspected separately. No physical iOS-device test was performed; autoplay follows browser policy.
 
 With Node, Playwright and Chromium available, serve this repository locally and run:
 

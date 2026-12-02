@@ -12,7 +12,7 @@ const path=require('node:path');
  const fixtureDir=fs.mkdtempSync(path.join(os.tmpdir(),'axiom-audio-'));
  const audio=process.env.AXIOM_TEST_AUDIO||path.join(fixtureDir,'tone.wav');
  if(!process.env.AXIOM_TEST_AUDIO){
-  const n=8000*5,b=Buffer.alloc(44+n*2);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(8000,24);b.writeUInt32LE(16000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(800*Math.sin(2*Math.PI*330*i/8000)),44+i*2);fs.writeFileSync(audio,b);
+  const n=8000*30,b=Buffer.alloc(44+n*2);b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(8000,24);b.writeUInt32LE(16000,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)b.writeInt16LE(Math.round(800*Math.sin(2*Math.PI*330*i/8000)),44+i*2);fs.writeFileSync(audio,b);
  }
  await page.goto(url);await page.waitForFunction(()=>typeof ready!=='undefined'&&ready);
  assert(await page.evaluate(()=>d.opening.audio.startsWith('data:audio/mpeg;base64,')&&d.opening.filename==='star born.mp3'));
@@ -27,14 +27,15 @@ const path=require('node:path');
  // Tab switching while the envelope is opening must not leave a latent dialog or audio.
  await page.click('#openMoon');await page.click('#label-music');await page.waitForTimeout(1400);
  assert(await page.evaluate(()=>!moonOpened&&!$('letterDialog').open&&$('moonAudio').paused));
- await page.click('#label-letter');await page.click('#openMoon');await page.waitForTimeout(3100);
+ await page.click('#label-letter');await page.click('#openMoon');await page.waitForTimeout(2200);assert(await page.evaluate(()=>!$('letterDialog').open));await page.waitForTimeout(4700);
  assert(await page.evaluate(()=>$('letterDialog').open&&!$('moonAudio').paused));
- await page.locator('#letterCloseBottom').scrollIntoViewIfNeeded();await page.click('#letterCloseBottom');await page.waitForTimeout(1200);
+ await page.locator('#letterCloseBottom').scrollIntoViewIfNeeded();await page.click('#letterCloseBottom');await page.waitForTimeout(3900);
  assert(await page.evaluate(()=>!$('letterDialog').open&&$('moonAudio').paused&&$('moonAudio').currentTime===0));
  // The new song slot never changes the embedded piano.
  const piano=await page.evaluate(()=>d.opening.audio);
- await page.setInputFiles('#vocalFile',audio);await page.waitForFunction(()=>!working&&!!d.opening.songAudio);
- assert.equal(await page.evaluate(()=>d.opening.audio),piano);
+ assert(await page.evaluate(()=>!$('moonPlay')&&!$('letterDismiss')&&!!$('vocalFile').closest('#studio')));
+ await page.click('#editbtn');await page.setInputFiles('#vocalFile',audio);await page.waitForFunction(()=>!working&&!!d.opening.songAudio);
+ assert.equal(await page.evaluate(()=>d.opening.audio),piano);await page.click('#done');
  await page.click('#vocalPlay');await page.waitForTimeout(300);
  assert(await page.evaluate(()=>!$('vocalAudio').paused&&$('moonAudio').paused));
  await page.click('#vocalPlay');assert(await page.evaluate(()=>$('vocalAudio').paused));
@@ -43,7 +44,18 @@ const path=require('node:path');
  await page.click('#editbtn');await page.setInputFiles('#af',audio);await page.waitForFunction(()=>!working&&!!d.tracks[0].audio);await page.click('#done');
  await page.click('#discPlay');await page.waitForTimeout(300);assert(await page.evaluate(()=>$('song').currentTime>0));
  await page.click('#discPlay');assert(await page.evaluate(()=>$('song').paused));
- await page.click('#discPlay');await page.click('#label-album');assert(await page.evaluate(()=>$('song').paused&&active===-1&&$('playerPanel').hidden));
+ await page.click('#discPlay');
+ const before=await page.evaluate(()=>({time:$('song').currentTime,src:$('song').src,token:playbackToken}));
+ await page.click('#label-album');await page.waitForTimeout(400);
+ assert(await page.evaluate(b=>!$('song').paused&&active===0&&$('song').src===b.src&&playbackToken===b.token&&$('song').currentTime>b.time,before));
+ await page.click('#label-music');assert(await page.evaluate(b=>!$('song').paused&&playbackToken===b.token,before));
+ await page.click('#label-letter');assert(await page.evaluate(()=>$('song').paused&&active===-1));
+ // The YouTube player must remain the same instance in both collection views too.
+ await page.click('#label-music');
+ await page.evaluate(()=>{active=0;window.qaYT={destroyed:0,destroy(){this.destroyed++},getCurrentTime(){return 12},getDuration(){return 120}};youtubePlayer=window.qaYT});
+ await page.click('#label-album');await page.click('#label-music');
+ assert(await page.evaluate(()=>youtubePlayer===window.qaYT&&window.qaYT.destroyed===0));
+ await page.click('#label-letter');assert(await page.evaluate(()=>window.qaYT.destroyed===1));
  const transfer=await page.evaluate(()=>{const n=decodeStudioTransfer(studioTransferText(d));return {piano:n.opening.audio===d.opening.audio,vocal:n.opening.songAudio===d.opening.songAudio,track:n.tracks[0].audio===d.tracks[0].audio}});
  assert.deepEqual(transfer,{piano:true,vocal:true,track:true});
  // Saved portable gifts work without loading a browser's editable draft.
@@ -51,17 +63,23 @@ const path=require('node:path');
  await page.route('**/qa-gift.html',r=>r.fulfill({status:200,contentType:'text/html',body:exported}));
  await page.goto(new URL('qa-gift.html',url).href);await page.waitForFunction(()=>ready);
  assert(await page.evaluate(()=>d.gift&&d.opening.audio.length>1000000&&d.opening.songAudio.length>100&&$('vocalUploadLabel').hidden));
- await page.click('#openMoon');await page.waitForTimeout(3000);await page.keyboard.press('Escape');await page.waitForTimeout(1200);assert(await page.evaluate(()=>!$('letterDialog').open));
+ await page.click('#openMoon');await page.waitForTimeout(6800);await page.keyboard.press('Escape');await page.waitForTimeout(3900);assert(await page.evaluate(()=>!$('letterDialog').open));
  for(const width of [320,390,768,1280]){
   await page.setViewportSize({width,height:900});
   for(const tab of ['letter','music','album']){
    await page.click('#label-'+tab);
-   assert(await page.evaluate(()=>getComputedStyle(document.querySelector('.moonBackdrop')).display==='block'));
+   await page.waitForTimeout(150);
+   assert(await page.evaluate(()=>{const b=document.querySelector('.moonBackdrop');return getComputedStyle(b).display==='block'&&b.getBoundingClientRect().bottom+scrollY>=document.documentElement.scrollHeight-2}),`${width}/${tab} background ends early`);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${width}/${tab} overflow`);
   }
  }
+ // A genuinely long album also covers lazy-loaded images and the footer.
+ await page.evaluate(()=>{const c=document.createElement('canvas');c.width=400;c.height=600;const photo=c.toDataURL();d.photos=Array.from({length:16},(_,i)=>({src:photo,cap:'Memory '+i}));gallery();tabs('album')});
+ await page.waitForTimeout(500);
+ assert(await page.evaluate(()=>document.documentElement.scrollHeight>2000&&document.querySelector('.moonBackdrop').getBoundingClientRect().bottom+scrollY>=document.documentElement.scrollHeight-2));
+ assert(await page.evaluate(()=>document.querySelectorAll('#album .heart').length===0&&document.querySelectorAll('#grid .albumCelestial').length===16));
  await ctx.close();
  const reduced=await browser.newContext({reducedMotion:'reduce',viewport:{width:390,height:844}}),rp=await reduced.newPage();
  await rp.goto(url);await rp.waitForFunction(()=>ready);await rp.click('#openMoon');await rp.waitForFunction(()=>$('letterDialog').open);await rp.keyboard.press('Escape');await rp.waitForFunction(()=>!$('letterDialog').open);
- assert.deepEqual(errors,[]);await browser.close();fs.rmSync(fixtureDir,{recursive:true,force:true});console.log('PASS: migration backup, opening/closing, rapid navigation, three playback boundaries, independent uploads, JSON + portable gift, 4 viewport widths, reduced motion.');
+ assert.deepEqual(errors,[]);await browser.close();fs.rmSync(fixtureDir,{recursive:true,force:true});console.log('PASS: migration backup, opening/closing, rapid navigation, Music/Album audio + YouTube continuity and Letter boundary, independent uploads, JSON + portable gift, full-height sky, 4 viewport widths, reduced motion.');
 })().catch(e=>{console.error(e);process.exit(1)});
