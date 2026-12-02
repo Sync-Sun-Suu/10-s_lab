@@ -242,7 +242,7 @@ body:has(#view-letter:checked){position:relative;min-height:100svh;background:#0
 .moonEyebrow{font:400 9px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#b2b9c8;margin:16px 0 12px}
 .envelopeScene{position:relative;width:min(760px,100%);height:520px;margin:0 auto;perspective:none;animation:moonEnvelopeArrive 1.6s ease both}
 .envelopeScene:before{content:"";position:absolute;inset:15% 5%;pointer-events:none;background:radial-gradient(ellipse,#c39b5510,transparent 70%);filter:blur(22px)}
-.moonEnvelope{display:block;position:absolute;left:50%;top:51%;width:min(530px,91%);aspect-ratio:3/2;padding:0;border:0;border-radius:0;background:#071022;color:var(--moon-gold-light);text-align:center;outline-offset:12px!important;transform:translate(-50%,-50%) rotate(-3deg);transform-style:preserve-3d;perspective:1800px;perspective-origin:50% 0;transition:transform 1.8s cubic-bezier(.2,.65,.25,1),top 1.8s cubic-bezier(.2,.65,.25,1);box-shadow:0 20px 50px #0009,0 0 24px #b58d4b18;cursor:pointer}
+.moonEnvelope{display:block;position:absolute;left:50%;top:51%;width:min(530px,91%);aspect-ratio:3/2;padding:0;border:0;border-radius:0;background:#071022;color:var(--moon-gold-light);text-align:center;transform:translate(-50%,-50%) rotate(-3deg);transform-style:preserve-3d;perspective:1800px;perspective-origin:50% 0;transition:transform 1.8s cubic-bezier(.2,.65,.25,1),top 1.8s cubic-bezier(.2,.65,.25,1);box-shadow:0 20px 50px #0009,0 0 24px #b58d4b18;cursor:pointer}
 .moonEnvelope:hover{box-shadow:0 22px 54px #0009,0 0 28px #d8b67930}.moonEnvelope:disabled{opacity:1}
 .envelopeBack{position:absolute;inset:0;background:linear-gradient(145deg,#0a1730,#030812 75%);border:1px solid #bf985f;box-shadow:inset 0 0 30px #b78c3110}
 .envelopePaper{position:absolute;inset:5%;display:flex;align-items:center;justify-content:center;border:1px solid #c6a26366;background:linear-gradient(140deg,#10213e80,#0308149c);padding:18px}
@@ -252,8 +252,8 @@ body:has(#view-letter:checked){position:relative;min-height:100svh;background:#0
 .moonCardArt{object-fit:fill;transform:translateZ(.5px)}
 .moonCardReverse{transform:rotateX(180deg);background:linear-gradient(145deg,#0b1930,#030812);border:1px solid #c29d62;box-shadow:inset 0 0 0 8px #060d1b,inset 0 0 0 9px #c4a36b33}
 .moonCardReverse:after{content:"";position:absolute;left:15%;right:15%;top:50%;height:1px;background:linear-gradient(90deg,transparent,#c8a56b80,transparent)}
-.moonExperience.opened .moonEnvelope{top:60%;transform:translate(-50%,-50%) rotate(0)}
-.moonExperience.opened .moonCardCover{transform:rotateX(108deg)}
+.moonExperience.opened .moonEnvelope{top:70%;transform:translate(-50%,-30%) scale(.72) rotate(0)}
+.moonExperience.opened .moonCardCover{transform:rotateX(180deg)}
 .moonExperience.opened .envelopePaper>span{opacity:1}
 .moonInvitation{font-size:10px;letter-spacing:.14em;color:#d4c3a6;margin:0;text-shadow:0 1px 7px #000}
 .moonExperience.opened .moonInvitation{margin-top:56px}
@@ -505,8 +505,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline-color:var(--sum
 /* The envelope and reading paper dissolve together; no hidden-to-visible jump. */
 .moonEnvelopeTrigger{position:absolute;inset:0;z-index:5;width:100%;height:100%;padding:0;border:0;background:transparent!important;box-shadow:none;transform:translateZ(1px);color:transparent!important;cursor:pointer}
 .moonEnvelopeTrigger:disabled{cursor:wait}
-.moonEnvelope:has(.moonEnvelopeTrigger:focus-visible){outline:1px solid #e7ca8e;outline-offset:9px}
 .moonEnvelopeTrigger:focus-visible{outline:none}
+body.keyboardNavigation .moonEnvelopeTrigger:focus-visible{outline:1px dashed #e8dfcc!important;outline-offset:-7px}
 .moonExperience.opened .moonInvitation{opacity:0;margin-top:0!important}
 .moonInvitation{transition:opacity 1.2s ease!important}
 
@@ -1738,6 +1738,9 @@ function refreshTransports(){
 }
 function setupSumieExperience(){
  experienceReady=true;
+ // A tap or returned dialog focus must not add an extra frame around the card.
+ document.addEventListener('keydown',event=>{if(event.key==='Tab')document.body.classList.add('keyboardNavigation')});
+ document.addEventListener('pointerdown',()=>document.body.classList.remove('keyboardNavigation'),{passive:true});
  $('letterCloseBottom').onclick=closeFloatingLetter;
  $('letterDialog').addEventListener('cancel',e=>{e.preventDefault();closeFloatingLetter()});
  $('vocalPlay').onclick=toggleVocal;$('vocalStop').onclick=stopVocal;
