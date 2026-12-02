@@ -509,12 +509,15 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline-color:var(--sum
 body.keyboardNavigation .moonEnvelopeTrigger:focus-visible{outline:1px dashed #e8dfcc!important;outline-offset:-7px}
 .moonExperience.opened .moonInvitation{opacity:0;margin-top:0!important}
 .moonInvitation{transition:opacity 1.2s ease!important}
+/* Page text returns only after the paper is gone, never through the paper. */
+:is(.wrap>.top,.wrap>.title,.wrap>.nav,#moonOutro,.moonContinue,.wrap>footer,#moonStudioButton){transition:opacity 1.2s ease}
+body.letterQuiet :is(.wrap>.top,.wrap>.title,.wrap>.nav,#moonOutro,.moonContinue,.wrap>footer,#moonInvitation,#moonStudioButton){opacity:0!important}
 
 body{position:relative;display:flow-root}
 .letterCloseBottom{display:block;margin:42px auto 10px;padding:12px 16px;min-height:44px;border:0;border-radius:0;background:transparent;box-shadow:none;font:300 11px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.06em;opacity:.85}
 .letterCloseBottom:hover{opacity:1;background:transparent;text-decoration:underline;text-underline-offset:6px}
-#letterDialog::backdrop{animation:letterBackdropIn 3.6s ease both}
-#letterDialog.is-closing::backdrop{animation:letterBackdropOut 3.6s ease both}
+#letterDialog::backdrop{animation:letterBackdropIn 4.8s ease both}
+#letterDialog.is-closing::backdrop{animation:letterBackdropOut 4.8s ease both}
 @keyframes letterBackdropIn{from{opacity:0}to{opacity:1}}
 @keyframes letterBackdropOut{from{opacity:1}to{opacity:0}}
 .songBar{display:flex;align-items:center;gap:2px;margin:20px auto 26px;padding:0;width:min(100%,500px);border:0;border-radius:0;background:none;box-shadow:none}
@@ -552,6 +555,7 @@ body{position:relative;display:flow-root}
 .coverEdit{filter:grayscale(1);opacity:.65}.coverFrame{border-color:#d9e2ed70;box-shadow:none}
 @media(max-width:540px){#letterDialog{width:calc(100vw - 40px);max-width:calc(100vw - 40px);height:calc(100dvh - 48px);max-height:calc(100dvh - 48px)}.songBar{gap:0}.songBar button{flex-basis:36px;width:36px}.songBar>span{margin-left:8px;font-size:9px}.moonLetter{padding-inline:26px}.letterCloseBottom{font-size:10px}}
 @media(prefers-reduced-motion:reduce){#letterDialog::backdrop{animation:none}.moonEnvelope,.moonCardCover,.envelopePaper>span{transition-duration:0s!important}}
+@media(prefers-reduced-motion:reduce){:is(.wrap>.top,.wrap>.title,.wrap>.nav,#moonOutro,.moonContinue,.wrap>footer,#moonInvitation,#moonStudioButton){transition:none!important}}
 @media(prefers-reduced-motion:reduce){.silverMoon .lunarSurface,.silverMoon .lunarOrbit{animation:none!important}}
 </style><!-- Allura typeface: Copyright 2010 The Allura Project Authors (https://github.com/googlefonts/allura)
 
@@ -1497,9 +1501,10 @@ function openingPlaying(value){
   $('moonMusicPreview').setAttribute('aria-pressed',String(value));
 }
 
-function pauseOpening(){openingAutostartPending=false;moonAudioToken++;$('moonAudio').pause();openingPlaying(false)}
+function pauseOpening(){openingAutostartPending=false;moonAudioToken++;cancelOpeningFade();$('moonAudio').pause();openingPlaying(false)}
 async function playOpening(){
   openingAutostartPending=false;if(!d.opening.audio)return;
+  cancelOpeningFade();
   stopVocal();stop();const token=++moonAudioToken,audio=$('moonAudio');
   if(audio.getAttribute('src')!==d.opening.audio)audio.src=d.opening.audio;
   try{await audio.play();if(token!==moonAudioToken)audio.pause()}catch(error){if(token===moonAudioToken){openingPlaying(false);openingAutostartPending=error.name==='NotAllowedError'&&tab==='letter'}}
@@ -1551,12 +1556,12 @@ function openMoonLetter(){
     letter.focus({preventScroll:true});dialog.scrollTop=0;
     requestAnimationFrame(()=>{if(dialog.open&&!letterClosing)dialog.scrollTop=0});
     fadeLetterSurrounds(0);
-    letterAnimation=dialog.animate([{opacity:0},{opacity:1}],{duration:moonMotion.matches?0:3600,easing:'ease-in-out'});
+    letterAnimation=dialog.animate([{opacity:0},{opacity:1}],{duration:letterFadeDuration(),easing:'ease-in-out'});
   };
   const ended=event=>{if(event.target===cover&&event.propertyName==='transform')reveal()};
   cover.addEventListener('transitionend',ended);
   cancelMoonReveal=()=>cover.removeEventListener('transitionend',ended);
-  moonOpened=true;$('fromYourMoon').classList.add('opened');
+  moonOpened=true;document.body.classList.add('letterQuiet');$('fromYourMoon').classList.add('opened');
   envelope.setAttribute('aria-expanded','true');renderMoon();scatterMoon();playOpening();
   // Transition completion is authoritative; computed duration is a background-tab fallback.
   const style=getComputedStyle(cover),ms=value=>parseFloat(value)*(value.trim().endsWith('ms')?1:1000);
@@ -1566,7 +1571,7 @@ function openMoonLetter(){
 
 function resetMoon(scroll=false){
   clearTimeout(moonOpeningTimer);cancelMoonReveal?.();cancelMoonReveal=null;cancelEnvelopeSettle?.();cancelEnvelopeSettle=null;clearLetterSurrounds();cancelMoonArrival();moonOpened=false;pauseOpening();
-  letterAnimation?.cancel();letterClosing=false;if(closingVolume!==null){$('moonAudio').volume=closingVolume;closingVolume=null}if($('letterDialog').open)$('letterDialog').close();document.body.style.overflow=$('letterDialog').open?'hidden':'';
+  letterAnimation?.cancel();letterClosing=false;if($('letterDialog').open)$('letterDialog').close();document.body.classList.remove('letterQuiet');document.body.style.overflow=$('letterDialog').open?'hidden':'';
   $('moonContents').hidden=false;$('fromYourMoon').classList.remove('opened');$('moonConfetti').replaceChildren();
   $('openMoon').setAttribute('aria-expanded','false');$('openMoon').setAttribute('aria-label','Open Sarv’s birthday card: from your moon to my star');
   $('moonInvitation').textContent='Touch the card to open';
@@ -1664,13 +1669,31 @@ function setupMoon(){
 
 
 let letterAnimation=null,letterClosing=false,vocalToken=0,closingVolume=null,openingAutostartPending=false,experienceReady=false,cancelMoonReveal=null,cancelEnvelopeSettle=null,letterSurroundAnimations=[];
+let openingFadeFrame=0,openingFadeToken=0;
+const letterFadeDuration=()=>moonMotion.matches?0:4800;
+function cancelOpeningFade(){
+ cancelAnimationFrame(openingFadeFrame);openingFadeFrame=0;openingFadeToken++;
+ if(closingVolume!==null){$('moonAudio').volume=closingVolume;closingVolume=null}
+}
+function fadeOpeningAudio(duration){
+ cancelOpeningFade();
+ const audio=$('moonAudio'),volume=audio.volume,start=performance.now(),token=openingFadeToken;
+ closingVolume=volume;
+ const fade=()=>{
+  if(token!==openingFadeToken)return;
+  const t=duration?Math.min(1,(performance.now()-start)/duration):1;
+  audio.volume=volume*(1-t);
+  openingFadeFrame=t<1?requestAnimationFrame(fade):0;
+ };
+ fade();
+}
 function clearLetterSurrounds(){
  for(const animation of letterSurroundAnimations)animation.cancel();letterSurroundAnimations=[];
 }
 function fadeLetterSurrounds(opacity){
- const nodes=[...document.querySelectorAll('.wrap>.top,.wrap>.title,.wrap>.nav,#moonHero,#moonOutro,.moonContinue,.wrap>footer')];
+ const nodes=[$('moonHero')];
  const starts=nodes.map(node=>Number(getComputedStyle(node).opacity));clearLetterSurrounds();
- letterSurroundAnimations=nodes.map((node,i)=>node.animate([{opacity:starts[i]},{opacity}],{duration:moonMotion.matches?0:3600,easing:'ease-in-out',fill:'forwards'}));
+ letterSurroundAnimations=nodes.map((node,i)=>node.animate([{opacity:starts[i]},{opacity}],{duration:letterFadeDuration(),easing:'ease-in-out',fill:'forwards'}));
 }
 function settleEnvelopeClose(){
  if(moonMotion.matches)return;
@@ -1687,10 +1710,9 @@ function settleEnvelopeClose(){
 
 async function closeFloatingLetter(){
  if(letterClosing||!moonOpened)return;letterClosing=true;clearTimeout(moonOpeningTimer);cancelMoonReveal?.();cancelMoonReveal=null;
- const dialog=$('letterDialog'),audio=$('moonAudio');
+ const dialog=$('letterDialog');
  const fromOpacity=Number(getComputedStyle(dialog).opacity);letterAnimation?.cancel();dialog.classList.add('is-closing');fadeLetterSurrounds(1);
- const duration=moonMotion.matches?0:3600,volume=audio.volume,start=performance.now();closingVolume=volume;
- const fade=()=>{if(!letterClosing)return;const t=duration?Math.min(1,(performance.now()-start)/duration):1;audio.volume=volume*(1-t);if(t<1)requestAnimationFrame(fade)};fade();
+ const duration=letterFadeDuration();fadeOpeningAudio(duration);
  if(dialog.open){
   const animation=letterAnimation=dialog.animate([{opacity:fromOpacity},{opacity:0}],{duration,easing:'ease-in-out',fill:'forwards'});
   try{await animation.finished}catch{return}

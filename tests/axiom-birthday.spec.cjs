@@ -29,11 +29,11 @@ const path=require('node:path');
  assert(await page.evaluate(()=>!moonOpened&&!$('letterDialog').open&&$('moonAudio').paused));
  await page.click('#label-letter');await page.click('#openMoon');await page.waitForTimeout(4000);assert(await page.evaluate(()=>!$('letterDialog').open));await page.waitForFunction(()=>$('letterDialog').open);
  assert(await page.evaluate(()=>{const cover=$('envelopeBody').querySelector('.moonCardCover'),matrix=new DOMMatrixReadOnly(getComputedStyle(cover).transform);return Math.abs(matrix.m22+1)<.001&&Math.abs(matrix.m23)<.001}),'The cover must be fully open before the paper fades in');
- const atStart=await page.locator('#letterDialog').boundingBox();await page.waitForTimeout(1800);const duringFade=await page.locator('#letterDialog').boundingBox();assert.deepEqual(atStart,duringFade,'The letter must fade without flying or scaling');assert(await page.evaluate(()=>{const o=Number(getComputedStyle($('letterDialog')).opacity);return o>0&&o<1&&Math.abs(o+Number(getComputedStyle($('moonHero')).opacity)-1)<.08}),'Paper and envelope must crossfade without a blank interval');await page.waitForTimeout(2000);
+ const atStart=await page.locator('#letterDialog').boundingBox();await page.waitForTimeout(1800);const duringFade=await page.locator('#letterDialog').boundingBox();assert.deepEqual(atStart,duringFade,'The letter must fade without flying or scaling');assert(await page.evaluate(()=>{const o=Number(getComputedStyle($('letterDialog')).opacity);return o>0&&o<1&&Math.abs(o+Number(getComputedStyle($('moonHero')).opacity)-1)<.08}),'Paper and envelope must crossfade without a blank interval');await page.waitForTimeout(3200);
  assert(await page.evaluate(()=>$('letterDialog').open&&!$('moonAudio').paused));
  await page.locator('#letterCloseBottom').scrollIntoViewIfNeeded();await page.click('#letterCloseBottom');await page.waitForTimeout(1800);
  assert(await page.evaluate(()=>{const paper=Number(getComputedStyle($('letterDialog')).opacity),hero=Number(getComputedStyle($('moonHero')).opacity);return paper>0&&paper<1&&hero>0&&hero<1&&Math.abs(paper+hero-1)<.08}),'Closing must reveal the envelope progressively');
- await page.waitForTimeout(2100);
+ await page.waitForTimeout(3200);
  assert(await page.evaluate(()=>!$('letterDialog').open&&$('moonAudio').paused&&$('moonAudio').currentTime===0));
  assert(await page.evaluate(()=>letterClosing&&$('openMoon').getAttribute('aria-busy')==='true'));
  await page.evaluate(()=>$('openMoon').click());assert(await page.evaluate(()=>!moonOpened),'Do not reopen halfway through the closing hinge');
@@ -70,7 +70,7 @@ const path=require('node:path');
  await page.route('**/qa-gift.html',r=>r.fulfill({status:200,contentType:'text/html',body:exported}));
  await page.goto(new URL('qa-gift.html',url).href);await page.waitForFunction(()=>ready);
  assert(await page.evaluate(()=>d.gift&&d.opening.audio.length>1000000&&d.opening.songAudio.length>100&&$('vocalUploadLabel').hidden));
- await page.click('#openMoon');await page.waitForTimeout(8600);await page.keyboard.press('Escape');await page.waitForTimeout(3900);assert(await page.evaluate(()=>!$('letterDialog').open));
+ await page.click('#openMoon');await page.waitForTimeout(9800);await page.keyboard.press('Escape');await page.waitForTimeout(5000);assert(await page.evaluate(()=>!$('letterDialog').open));
  for(const width of [320,390,768,1280]){
   await page.setViewportSize({width,height:900});
   for(const tab of ['letter','music','album']){
