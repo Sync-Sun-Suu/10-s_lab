@@ -73,6 +73,22 @@ Opening audio fields remain `opening.audio` / `filename`; the separate lyric son
 
 ## Validation
 
+### December 3 — each disc's YouTube link and playback source
+
+Sumie supplied Sarv's report that newly added songs with YouTube links did not show a video like the original Written in Her Eyes track. The per-disc `video` field already existed, but any uploaded `audio` always won and suppressed the iframe. This combination was reproduced with test uploads; Sarv's browser-local files were not accessed.
+
+Each disc now keeps its own optional `playbackSource` (`youtube` or `audio`). Sarv's Studio labels the link as belonging to the selected disc and provides **Play this disc from**. Pasting a valid video link selects YouTube; uploading audio selects that file. Both media remain saved, and simply reopening or closing the editor preserves the choice. Old drafts with both an individual video and audio, but no preference, now show the video by default. Audio-only discs and playlist fallback retain their behavior. Invalid links still prevent leaving the edited disc. Bulk links are assigned to consecutive individual discs.
+
+The running player has its own source state so play/pause, seeking, lyric timing and audio events all follow the actual selected source. Changing a playing disc's media in Studio stops that disc until played again. Music ↔ Album keeps the same player and position; the Letter boundary still stops it. A YouTube video and an uploaded audio file never play together. No controls were added outside Studio, and the approved visual design, envelope motion, embedded piano and seed content are unchanged.
+
+Preferences survive IndexedDB, studio JSON, editable HTML and gift HTML. Old transfers without a preference remain accepted; invalid preference values are rejected. No stored media is deleted to switch sources. The pre-change source is commit `cbcac97c9ca1e967aa0b97a4f9a1183c9118d58d`; restore only the affected files into a new commit if needed.
+
+The focused `tests/axiom-track-links.spec.cjs` reproduces the old failure and covers separate links, legacy dual-media drafts, source selection, pause/seek and lyric clock, Music/Album continuity, the Letter boundary, reload, JSON, portable editable/gift editions in separate browser contexts, invalid links, removing one source, playlist fallback, bulk input and four widths. Its YouTube adapter is controlled: it verifies application behavior without claiming that external video delivery or regional YouTube access always succeeds. Test fixtures and screenshots stay outside the published page's seed data.
+
+```sh
+node tests/axiom-track-links.spec.cjs
+```
+
 Validated in Chromium at 320, 390, 768 and 1280px, including fixed sky position before/after scrolling every view and a long sixteen-photo album. Regression checks cover the full 180° cover completion before reveal, no extra pointer outline and inset keyboard focus, stable paper bounds during the fade, complementary paper/envelope opacity on opening and closing, a repeat-open guard during the final fold, top-of-letter on reopen, unblurred background, correct album ornament placement and matching heading fonts, bottom close/audio stop, rapid navigation, unchanged local audio source/token/time advancing across Music ↔ Album, a retained YouTube adapter instance, Letter isolation, Studio-only uploads, pre-v4 draft preservation, JSON round trips, portable gift HTML, and reduced motion. YouTube identity is verified with a controlled adapter; this is not a live YouTube delivery guarantee. Desktop/tablet and mobile screenshots are inspected separately. No physical iOS-device test was performed; autoplay follows browser policy.
 
 With Node, Playwright and Chromium available, serve this repository locally and run:

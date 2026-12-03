@@ -828,8 +828,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <small class="fieldHint">These words drift gently after the photographs. They are a poem to read with the music, without vocal timing.</small>
   <p class="sub dim">Open the letter to add its photographs: tap the first frame above your words, then any of the seven frames below. Tap a photo to choose another or write a note. Empty notes stay hidden.</p>
 </section>
-<section class="formchunk"><h3>Twenty little discs</h3><label>Disc<select id="pick"></select></label><label>Song title<input id="name" maxlength="140"></label><label>Label below the little CD<input id="discLabel" maxlength="48" placeholder="A short name, a date, a word…"></label><small class="fieldHint">A separate label for the small disc in your collection.</small><label>Lyrics<textarea id="lyricsInput" rows="7" maxlength="24000" placeholder="Paste this song’s lyrics…"></textarea></label><small class="fieldHint">Plain lyrics scroll gently with the song. For line-by-line timing, use lines such as [00:12.50] Your lyric.</small><label>YouTube video link<input id="link" inputmode="url" placeholder="https://youtu.be/…"></label><label>Or use your own audio<input id="af" type="file" accept="audio/*"></label><small id="audioInfo"></small> <button id="dropAudio" class="utility" hidden>Remove audio</button>
-<details><summary>Set several discs at once</summary><label>One YouTube playlist for all 20 discs<input id="pl" inputmode="url" placeholder="Paste a playlist URL"></label><button id="setPL">Use playlist order</button> <button id="clearPL">Remove playlist</button><p class="sub dim">Disc 01 starts at item 1, Disc 02 at item 2, and so on. An uploaded audio file or individual video takes priority.</p><label>Or paste up to 20 video links, one per line<textarea id="bulk" rows="3"></textarea></label><button id="import">Apply starting at the selected disc</button></details><p><a href="https://www.youtube.com/@whispersinthewire/videos" target="_blank" rel="noopener">Open WhispersInTheWire</a></p></section>
+<section class="formchunk"><h3>Twenty little discs</h3><label>Disc<select id="pick"></select></label><label>Song title<input id="name" maxlength="140"></label><label>Label below the little CD<input id="discLabel" maxlength="48" placeholder="A short name, a date, a word…"></label><small class="fieldHint">A separate label for the small disc in your collection.</small><label>Lyrics<textarea id="lyricsInput" rows="7" maxlength="24000" placeholder="Paste this song’s lyrics…"></textarea></label><small class="fieldHint">Plain lyrics scroll gently with the song. For line-by-line timing, use lines such as [00:12.50] Your lyric.</small><label>YouTube video link for this disc<input id="link" inputmode="url" placeholder="https://youtu.be/…" aria-describedby="trackLinkHint"></label><small id="trackLinkHint" class="fieldHint">Each disc keeps its own video link. Choose a disc above to edit its song.</small><label>Or use your own audio<input id="af" type="file" accept="audio/*"></label><small id="audioInfo"></small> <button id="dropAudio" class="utility" hidden>Remove audio</button><label>Play this disc from<select id="trackSource"><option value="youtube">YouTube video</option><option value="audio">Uploaded audio</option></select></label><small class="fieldHint">Keep both and choose which one plays. Your other file or link stays saved.</small>
+<details><summary>Set several discs at once</summary><label>One YouTube playlist for all 20 discs<input id="pl" inputmode="url" placeholder="Paste a playlist URL"></label><button id="setPL">Use playlist order</button> <button id="clearPL">Remove playlist</button><p class="sub dim">Disc 01 starts at item 1, Disc 02 at item 2, and so on. An individual video or uploaded audio takes priority. Choose the playback source for each disc above.</p><label>Or paste up to 20 video links, one per line<textarea id="bulk" rows="3"></textarea></label><button id="import">Apply starting at the selected disc</button></details><p><a href="https://www.youtube.com/@whispersinthewire/videos" target="_blank" rel="noopener">Open WhispersInTheWire</a></p></section>
 <section class="formchunk"><h3>Your main photograph</h3><label>Choose main photo<input id="cf" type="file" accept="image/*"></label><img id="coverThumb" class="coverThumb" alt="Main photo preview" hidden><label>Message below the main photo<textarea id="coverMsg" rows="3" maxlength="3000" placeholder="A few words for this photograph…"></textarea></label><button id="dropCover" class="utility" hidden>Remove main photo</button></section><section class="formchunk" id="albumEditor"><h3>Your album</h3><label>Photo message font<select id="messageFont"><option value="script">Handwritten</option><option value="serif">Classic italic · lyrics font</option></select></label><small>For the main photo and all your album messages.</small><label>Add photos<input id="pics" type="file" multiple accept="image/*"></label><small>Two photographs per row on your phone, with your message underneath.</small><div id="piclist"></div></section><div class="albumDone"><button id="doneAlbum">Done</button></div><section class="formchunk" id="keepGive"><h3>Keep &amp; give</h3>
 <p class="transferHelp">Continue on another phone or computer: save your studio data, send the file to that device, then open this page there and load it. Your photos, words, fonts and music travel together.</p>
 <div class="flex transferActions"><button id="exportData">Save studio data</button><button id="loadData">Load studio data</button><input id="studioFile" type="file" accept=".json,.html,.htm,application/json,text/html" hidden></div>
@@ -851,7 +851,25 @@ function videoId(raw){try{let u=new URL(raw.trim()),h=u.hostname.replace(/^www\.
 function plist(raw){try{let u=new URL(raw.trim()),id=u.searchParams.get('list')||'';return /^(www\.|m\.|music\.)?youtube\.com$/.test(u.hostname)&&/^[\w-]{10,100}$/.test(id)?id:''}catch{return ''}}
 function nameAt(i){let t=d.tracks[i];return t.title||('Disc '+num(i))}
 function labelAt(i){return d.tracks[i].label||num(i)}
-function available(i){return Boolean(d.tracks[i].audio||d.tracks[i].video||d.playlist)}
+function trackSource(track,playlist=d.playlist){
+ const youtube=Boolean(track.video||playlist);
+ if(track.playbackSource==='audio'&&track.audio)return 'audio';
+ if(track.playbackSource==='youtube'&&youtube)return 'youtube';
+ // Older drafts keep both files; an individual link should show its video.
+ return track.video?'youtube':track.audio?'audio':youtube?'youtube':'';
+}
+function available(i){return Boolean(trackSource(d.tracks[i]))}
+function renderTrackSource(){
+ const track=d.tracks[ed],select=$('trackSource');
+ select.querySelector('[value="youtube"]').disabled=!(track.video||d.playlist);
+ select.querySelector('[value="audio"]').disabled=!track.audio;
+ select.value=trackSource(track);select.disabled=working||!available(ed);
+}
+function setTrackVideo(index,id,preferVideo=false){
+ const track=d.tracks[index];if(track.video===id&&(!preferVideo||!id||track.playbackSource==='youtube'))return;
+ if(active===index)stop();
+ track.video=id;track.playbackSource=id?'youtube':trackSource({...track,playbackSource:''});changed();
+}
 function renderTypography(root=document){
  const body=root.querySelector('body');
  body.dataset.letterFont=d.letterFont;body.dataset.messageFont=d.messageFont;
@@ -919,8 +937,8 @@ function listPhotos(){
  });
 }
 function refreshDiscPicker(){Array.from($('pick').options).forEach((option,i)=>{option.textContent='Disc '+num(i)+(d.tracks[i].label||d.tracks[i].title?' · '+(d.tracks[i].label||d.tracks[i].title):'')})}
-function editTrack(i){ed=i;refreshDiscPicker();$('pick').value=String(i);let t=d.tracks[i];$('name').value=t.title;$('discLabel').value=t.label||'';$('lyricsInput').value=t.lyrics||'';$('link').value=t.video?'https://youtu.be/'+t.video:'';$('link').setCustomValidity('');$('audioInfo').textContent=t.audio?'Embedded: '+t.filename:'No audio file attached.';$('dropAudio').hidden=!t.audio;$('af').value=''}
-function commitLink(){let v=$('link').value.trim(),id=videoId(v);if(v&&!id){$('link').setCustomValidity('Paste a YouTube video link, or clear this field.');$('link').reportValidity();return false}let t=d.tracks[ed];if(t.video!==id){t.video=id;changed()}return true}
+function editTrack(i){ed=i;refreshDiscPicker();$('pick').value=String(i);let t=d.tracks[i];$('name').value=t.title;$('discLabel').value=t.label||'';$('lyricsInput').value=t.lyrics||'';$('link').value=t.video?'https://youtu.be/'+t.video:'';$('link').setCustomValidity('');$('audioInfo').textContent=t.audio?'Embedded: '+t.filename:'No audio file attached.';$('dropAudio').hidden=!t.audio;$('af').value='';renderTrackSource()}
+function commitLink(){let v=$('link').value.trim(),id=videoId(v);if(v&&!id){$('link').setCustomValidity('Paste a YouTube video link, or clear this field.');$('link').reportValidity();return false}setTrackVideo(ed,id);renderTrackSource();return true}
 function openStudio(section){if(d.gift||!ready)return;ed=sel;preview=false;showCard();$('studio').hidden=false;document.body.style.overflow='hidden';$('msg').value=d.note;$('sig').value=d.sig;$('pl').value=d.playlist?'https://www.youtube.com/playlist?list='+d.playlist:'';editTrack(ed);listPhotos();coverEditor();openingEditor();if(section==='album'){$('pics').focus({preventScroll:true});$('albumEditor').scrollIntoView({block:'start',behavior:'instant'})}else if(section==='opening'){$('done').focus({preventScroll:true});$('studio').scrollTop=0}else $('done').focus()}
 async function closeStudio(pre=false){
  if(working||!commitLink())return false;
@@ -942,7 +960,7 @@ function makeFile(gift){
  return new Blob(['<!doctype html>\n'+doc.outerHTML],{type:'text/html;charset=utf-8'});
 }
 async function save(gift){if(working||!commitLink())return;await flushSave();let blob=makeFile(gift),url=URL.createObjectURL(blob),b=el('a');b.href=url;b.download=gift?'Happy-Birthday-Axiom.html':'Sarvs-Birthday-Studio.html';document.body.appendChild(b);b.click();b.remove();setTimeout(()=>URL.revokeObjectURL(url),90000);tell(gift?'Gift edition downloaded.':'Editable edition downloaded.')}
-function changeBusy(v){working=v;for(let id of ['done','doneAlbum','pick','af','pics','draft','gift','preview','dropAudio','import','setPL','clearPL','cf','dropCover','changeCover','addAlbum','editbtn','exportData','loadData','applyTransfer','cancelTransfer','undoTransfer','moonMusicFile','moonMusicPreview','moonMusicRemove','moonStudioButton','restorePreviousLetter','openMoon','moonPhotoFile','moonPhotoDone','moonPhotoChoose','moonPhotoClear'])$(id).disabled=v;document.querySelectorAll(".moonPhotoFrame").forEach(button=>button.disabled=v)}
+function changeBusy(v){working=v;for(let id of ['done','doneAlbum','pick','trackSource','af','pics','draft','gift','preview','dropAudio','import','setPL','clearPL','cf','dropCover','changeCover','addAlbum','editbtn','exportData','loadData','applyTransfer','cancelTransfer','undoTransfer','moonMusicFile','moonMusicPreview','moonMusicRemove','moonStudioButton','restorePreviousLetter','openMoon','moonPhotoFile','moonPhotoDone','moonPhotoChoose','moonPhotoClear'])$(id).disabled=v;document.querySelectorAll(".moonPhotoFrame").forEach(button=>button.disabled=v);renderTrackSource()}
 for(const name of ['letter','music','album'])$('view-'+name).onchange=()=>chooseView(name);
 $('large').onclick=playDisc;$('left').onclick=()=>$('rail').scrollBy(-185,0);$('right').onclick=()=>$('rail').scrollBy(185,0);
 $('prev').onclick=()=>{if(view>=0)openPhoto((view-1+d.photos.length)%d.photos.length)};$('next').onclick=()=>{if(view>=0)openPhoto(view+1)};$('vclose').onclick=closePhoto;let touchX=0;$('vimg').ontouchstart=e=>touchX=e.touches[0].clientX;$('vimg').ontouchend=e=>{let dx=e.changedTouches[0].clientX-touchX;if(view>=0&&Math.abs(dx)>40)openPhoto((view+(dx<0?1:-1)+d.photos.length)%d.photos.length)};
@@ -955,11 +973,12 @@ if(!d.gift){
  $('name').oninput=e=>{d.tracks[ed].title=e.target.value;changed();renderSel();refreshDiscPicker()};
  $('discLabel').oninput=e=>{d.tracks[ed].label=e.target.value;changed();renderSel();refreshDiscPicker()};
  $('lyricsInput').oninput=e=>{d.tracks[ed].lyrics=e.target.value;changed();renderSel()};
- $('link').oninput=()=>{$('link').setCustomValidity('');const raw=$('link').value.trim(),id=videoId(raw);if(!raw||id){d.tracks[ed].video=id;changed()}};
- $('setPL').onclick=()=>{let id=plist($('pl').value);if(!id){tell('Paste a YouTube playlist URL containing list=.');return}if(!commitLink())return;d.playlist=id;if(d.tracks[0].video==='1-Dk_ZJhvWk'&&d.tracks[0].title==='A song Sarv shared'){d.tracks[0].video='';d.tracks[0].title='';if(ed===0)editTrack(0)}changed();tell('Playlist assigned to all discs without a personal track.')};$('clearPL').onclick=()=>{d.playlist='';$('pl').value='';changed();tell('Playlist removed.')};
- $('import').onclick=()=>{let lines=$('bulk').value.trim().split(/\s+/).filter(Boolean),ids=lines.map(videoId);if(!ids.length||ids.includes('')||ids.length>20-ed){tell('Use valid video links, one for each available disc.');return}ids.forEach((id,j)=>{d.tracks[ed+j].video=id});changed();editTrack(ed);$('bulk').value='';tell('Linked '+ids.length+' disc(s).')};
- $('dropAudio').onclick=()=>{d.tracks[ed].audio='';d.tracks[ed].filename='';changed();editTrack(ed)};
- $('af').onchange=async e=>{let f=e.target.files[0];if(!f)return;changeBusy(true);try{if(f.size>40*1024*1024)throw Error('Choose an audio file under 40 MB.');let t=d.tracks[ed];t.audio=await read(f);t.filename=f.name;if(!t.title)t.title=f.name.replace(/\.[^.]+$/,'');changed();editTrack(ed);await flushSave();tell('Audio embedded.')}catch(err){tell(err.message)}finally{changeBusy(false)}};
+ $('link').oninput=()=>{$('link').setCustomValidity('');const raw=$('link').value.trim(),id=videoId(raw);if(!raw||id){setTrackVideo(ed,id,true);renderTrackSource();renderSel()}};
+ $('trackSource').onchange=e=>{if(active===ed)stop();d.tracks[ed].playbackSource=e.target.value;changed();renderTrackSource();renderSel()};
+ $('setPL').onclick=()=>{let id=plist($('pl').value);if(!id){tell('Paste a YouTube playlist URL containing list=.');return}if(!commitLink())return;if(active>=0&&activeSource==='youtube'&&!d.tracks[active].video)stop();d.playlist=id;if(d.tracks[0].video==='1-Dk_ZJhvWk'&&d.tracks[0].title==='A song Sarv shared'){d.tracks[0].video='';d.tracks[0].title='';if(ed===0)editTrack(0)}changed();renderTrackSource();renderSel();tell('Playlist assigned to all discs without a personal track.')};$('clearPL').onclick=()=>{if(active>=0&&activeSource==='youtube'&&!d.tracks[active].video)stop();d.playlist='';$('pl').value='';changed();renderTrackSource();renderSel();tell('Playlist removed.')};
+ $('import').onclick=()=>{let lines=$('bulk').value.trim().split(/\s+/).filter(Boolean),ids=lines.map(videoId);if(!ids.length||ids.includes('')||ids.length>20-ed){tell('Use valid video links, one for each available disc.');return}ids.forEach((id,j)=>setTrackVideo(ed+j,id,true));editTrack(ed);renderSel();$('bulk').value='';tell('Linked '+ids.length+' disc(s).')};
+ $('dropAudio').onclick=()=>{if(active===ed)stop();const track=d.tracks[ed];track.audio='';track.filename='';track.playbackSource=trackSource(track);changed();editTrack(ed);renderSel()};
+ $('af').onchange=async e=>{let f=e.target.files[0];if(!f)return;changeBusy(true);try{if(f.size>40*1024*1024)throw Error('Choose an audio file under 40 MB.');let t=d.tracks[ed],audio=await read(f);if(active===ed)stop();t.audio=audio;t.filename=f.name;t.playbackSource='audio';if(!t.title)t.title=f.name.replace(/\.[^.]+$/,'');changed();editTrack(ed);await flushSave();tell('Audio embedded.')}catch(err){tell(err.message)}finally{changeBusy(false)}};
  $('pics').onchange=async e=>{let files=[...e.target.files];if(!files.length)return;changeBusy(true);let added=0;try{for(let f of files){let src=await compress(f);d.photos.push({src,cap:'',tint:randomTint()});added++;changed()}tell('Added '+added+' photo(s).')}catch(err){tell('Added '+added+'. '+err.message)}finally{listPhotos();gallery();await flushSave();changeBusy(false);e.target.value=''}};
  window.addEventListener('beforeunload',e=>{if(dirty||working){flushSave();e.preventDefault();e.returnValue=''}});
 }
@@ -967,7 +986,7 @@ changeBusy(true);
 
 
 // Playback, lyric movement and the light behind the disc share the actual player state.
-let youtubePlayer=null,ytPromise=null,playbackToken=0,playbackTimer=0,playing=false;
+let youtubePlayer=null,ytPromise=null,playbackToken=0,playbackTimer=0,playing=false,activeSource='';
 let lyricKey='',lyricRows=[],timedLyrics=false,highlightedLine=-1;
 let followLyrics=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -997,7 +1016,7 @@ function renderLyrics(){
 }
 function mediaClock(){
   if(active<0)return {time:0,duration:0};
-  if(d.tracks[active].audio)return {time:$('song').currentTime||0,duration:$('song').duration||0};
+  if(activeSource==='audio')return {time:$('song').currentTime||0,duration:$('song').duration||0};
   try{return {time:youtubePlayer?.getCurrentTime?.()||0,duration:youtubePlayer?.getDuration?.()||0}}catch{return {time:0,duration:0}}
 }
 function syncLyrics(){
@@ -1022,7 +1041,7 @@ function setPlaying(value){
   syncLyrics();
 }
 function stop(){
-  playbackToken++;active=-1;setPlaying(false);
+  playbackToken++;active=-1;activeSource='';setPlaying(false);
   const prior=youtubePlayer;youtubePlayer=null;if(prior)try{prior.destroy()}catch{}
   const audio=$('song');audio.pause();audio.removeAttribute('src');audio.load();
   $('frame').textContent='';$('frame').hidden=true;$('song').hidden=true;
@@ -1031,9 +1050,9 @@ function stop(){
 function playDisc(){
   stopVocal();pauseOpening();stop();const track=d.tracks[sel];
   if(!available(sel)){tell(guest()?'There is no song on this disc yet.':'Add a YouTube link or audio in Sarv’s studio.');return}
-  active=sel;const token=playbackToken;$('playerPanel').hidden=false;
+  active=sel;activeSource=trackSource(track);const token=playbackToken;$('playerPanel').hidden=false;
   $('lyricViewport').scrollTop=0;highlightedLine=-1;
-  if(track.audio){
+  if(activeSource==='audio'){
     const audio=$('song');audio.src=track.audio;audio.hidden=false;
     audio.play().catch(()=>{if(token===playbackToken)tell('Tap Play in the audio player.')});
   }else{
@@ -1069,8 +1088,8 @@ function attachPlayer(frame,index,playlist,token){
     }});
   }).catch(()=>{if(current())tell('You can scroll the lyrics by hand while using the player.')});
 }
-$('song').addEventListener('playing',()=>{if(active>=0&&d.tracks[active].audio)setPlaying(true)});
-for(const event of ['pause','ended','waiting','error'])$('song').addEventListener(event,()=>{if(active>=0&&d.tracks[active].audio)setPlaying(false)});
+$('song').addEventListener('playing',()=>{if(active>=0&&activeSource==='audio')setPlaying(true)});
+for(const event of ['pause','ended','waiting','error'])$('song').addEventListener(event,()=>{if(active>=0&&activeSource==='audio')setPlaying(false)});
 for(const event of ['timeupdate','seeked','loadedmetadata'])$('song').addEventListener(event,syncLyrics);
 $('followLyrics').onclick=()=>{followLyrics=!followLyrics;highlightedLine=-1;followButton();syncLyrics()};
 $('expandLyrics').onclick=()=>{
@@ -1094,6 +1113,7 @@ function normalize(state){
   state.tracks=state.tracks.map(t=>{
     const seed=!t.audio&&seedTracks.find(s=>s.video&&s.video===t.video);
     return {...t,title:t.title==='A song Sarv shared'&&seed?seed.title:t.title,
+      playbackSource:['youtube','audio'].includes(t.playbackSource)?t.playbackSource:'',
       label:typeof t.label==='string'?t.label:(seed?.label||''),
       lyrics:typeof t.lyrics==='string'?t.lyrics:(seed?.lyrics||'')};
   });
@@ -1244,7 +1264,9 @@ function decodeStudioTransfer(text){
     if(!t||typeof t!=='object')throw Error('A disc is incomplete in this file.');
     const video=textField(t.video,11,'Video link');
     if(video&&!/^[\w-]{11}$/.test(video))throw Error('A disc contains an invalid video link.');
-    return {title:textField(t.title,140,'Song title'),...(t.label!==undefined?{label:textField(t.label,48,'Disc label')}:{}),...(t.lyrics!==undefined?{lyrics:textField(t.lyrics,24000,'Lyrics')}:{}),video,audio:media(t.audio,'audio'),filename:textField(t.filename,512,'Audio filename')};
+    const playbackSource=textField(t.playbackSource,16,'Playback source');
+    if(playbackSource&&!['youtube','audio'].includes(playbackSource))throw Error('A disc contains an invalid playback source.');
+    return {title:textField(t.title,140,'Song title'),...(t.label!==undefined?{label:textField(t.label,48,'Disc label')}:{}),...(t.lyrics!==undefined?{lyrics:textField(t.lyrics,24000,'Lyrics')}:{}),video,playbackSource,audio:media(t.audio,'audio'),filename:textField(t.filename,512,'Audio filename')};
   });
   const playlist=textField(raw.playlist,100,'Playlist');
   if(playlist&&!/^[\w-]{10,100}$/.test(playlist))throw Error('This file contains an invalid playlist.');
@@ -1748,7 +1770,7 @@ function refreshVocal(){
 }
 function toggleDiscPlayback(){
  if(active!==sel){playDisc();return}
- if(d.tracks[sel].audio){const a=$('song');if(a.paused)a.play().catch(()=>tell('Tap Play to listen.'));else a.pause()}
+ if(activeSource==='audio'){const a=$('song');if(a.paused)a.play().catch(()=>tell('Tap Play to listen.'));else a.pause()}
  else if(youtubePlayer){if(playing)youtubePlayer.pauseVideo();else youtubePlayer.playVideo()}
  else playDisc();
 }
@@ -1778,7 +1800,7 @@ function setupSumieExperience(){
  for(const event of ['playing','pause','ended','error'])$('vocalAudio').addEventListener(event,refreshVocal);
  $('vocalAudio').addEventListener('error',()=>tell('This song could not play. Try an MP3.'));
  $('vocalSeek').oninput=e=>{const a=$('vocalAudio');if(Number.isFinite(a.duration))a.currentTime=a.duration*Number(e.target.value)/1000};
- $('discSeek').oninput=e=>{const c=mediaClock(),t=c.duration*Number(e.target.value)/1000;if(!Number.isFinite(t))return;if(active>=0&&d.tracks[active].audio)$('song').currentTime=t;else youtubePlayer?.seekTo?.(t,true)};
+ $('discSeek').oninput=e=>{const c=mediaClock(),t=c.duration*Number(e.target.value)/1000;if(!Number.isFinite(t))return;if(active>=0&&activeSource==='audio')$('song').currentTime=t;else youtubePlayer?.seekTo?.(t,true)};
  $('vocalFile').onchange=async e=>{
   const file=e.target.files[0];if(!file||guest()||working)return;
   changeBusy(true);
