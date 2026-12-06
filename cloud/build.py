@@ -1,0 +1,20 @@
+from pathlib import Path
+import re
+root=Path(__file__).resolve().parent
+s=(root.parent/'axiom-birthday.html').read_text()
+s=s.replace('<head>','<head><meta name="sarv-cloud" content="1">',1)
+s=s.replace('const $=id=>document.getElementById(id), original=document.documentElement.cloneNode(true), d=JSON.parse($(\'state\').textContent);','const $=id=>document.getElementById(id), original=document.documentElement.cloneNode(true), d=JSON.parse($(\'state\').textContent);\n'+(root/'client.js').read_text(),1)
+s=s.replace("const doc=original.cloneNode(true),state={...d,gift};","const doc=original.cloneNode(true),state={...d,gift};\n doc.querySelector('meta[name=\"sarv-cloud\"]')?.remove();",1)
+s=s.replace("function flushSave(){\n", "function flushSave(){\n  if(cloudEnabled)return cloudFlush();\n",1)
+s=s.replace("async function boot(){\n  normalize(d);\n  if(!d.gift){", "async function boot(){\n  normalize(d);\n  if(cloudEnabled)await cloudBoot();\n  if(!d.gift&&!cloudEnabled){",1)
+s=s.replace("async function boot(){", "async function boot(){",1)
+s=s.replace("    setupTransfer();", "    setupTransfer();if(cloudEnabled)cloudSetup();",1)
+s=s.replace("boot();</script>", "boot().catch(error=>{if(cloudEnabled)cloudFailed(error);else throw error});</script>",1)
+s=s.replace("    Object.assign(d,next);revision++;savedRevision=revision;dirty=false;saveStatus('Saved on this device');", "    Object.assign(d,next);revision++;savedRevision=revision;dirty=false;saveStatus('Saved on this device');\n    if(cloudEnabled){revision++;dirty=true;await cloudFlush();}",1)
+s=s.replace("setTimeout(flushSave,180)","setTimeout(flushSave,cloudEnabled?1200:180)")
+s=s.replace("  saveStatus('Saving…');", "  saveStatus(cloudEnabled?'Saving online…':'Saving…');",1)
+s=s.replace('</head>', '<style>.cloudGate{background:#0b1729;color:#dac58c;border:1px solid #8b7954;max-width:420px;width:calc(100% - 48px);padding:28px;font:14px/1.6 system-ui}.cloudGate::backdrop{background:#050a16c0}.cloudGate input{width:100%;box-sizing:border-box}.cloudGate h2{font:normal 28px Georgia}.cloudGate button,#cloudTools button{font:12px system-ui;margin:6px 4px 6px 0}#cloudHistory{max-height:220px;overflow:auto}#cloudHistory button{display:block}#cloudGiftLink{overflow-wrap:anywhere}#cloudStatus.error{color:#f5c18b}</style></head>',1)
+s=s.replace("tell('Your studio is loaded on this device.')","tell(cloudEnabled?(dirty?'Loaded on this device. Online saving needs attention.':'Your studio is saved online.'):'Your studio is loaded on this device.')")
+(root/'dist').mkdir(exist_ok=True)
+(root/'dist/index.html').write_text(s)
+print('Cloud app built:',len(s.encode()),'bytes; original site unchanged')

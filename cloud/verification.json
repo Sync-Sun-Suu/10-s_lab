@@ -1,0 +1,17 @@
+{
+  "time": "2026-12-06T05:25:47.998Z",
+  "origin": "https://sarv-birthday-check.lighthouse19718.workers.dev",
+  "result": "pass",
+  "checks": [
+    "real file upload",
+    "reload",
+    "independent browser restore",
+    "stale device conflict",
+    "offline retry",
+    "immutable gift",
+    "viewer cannot write",
+    "version restore",
+    "portable offline HTML",
+    "phone and tablet"
+  ]
+}

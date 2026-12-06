@@ -1,5 +1,11 @@
 # Axiom birthday — Sumie's December 2 update
 
+## December 6 — cloud saving
+
+Sumie requested a dedicated Cloudflare API after Sarv reported her browser-local uploads were no longer visible. The original approved page and its local draft remain intact. The cloud edition is built from this page; its implementation, deployment, authentication, media storage, immutable revisions and independent-browser verification are documented in [cloud/README.md](../cloud/README.md). Private studio and gift links are kept in the private 10718 credential vault and handed to Sumie directly.
+
+The original missing uploads have not been recovered by creating this service. A surviving browser draft or exported file can be imported into the new studio. Do not present the new cloud API as proof of recovery from Sarv’s device.
+
 This update follows Sumie's December 2 instructions. Earlier design correspondence is background; it does not override these choices.
 
 ## Backup and restoration
