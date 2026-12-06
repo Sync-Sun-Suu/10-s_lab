@@ -1,0 +1,55 @@
+{
+  "time": "2026-12-06T07:37:20.928556+00:00",
+  "mode": "read-only production audit",
+  "checks": {
+    "vault_all_six_app_keys_match": true,
+    "dedicated_management_token_active": true,
+    "approved_original_sha256": "5f5b50db8b5000b8a85f6264ee89b41d2142f40a260d9d67c95c08e4edda9484",
+    "new_public_commits_contain_no_credentials": true,
+    "production_writes_performed": false,
+    "saved_objects_have_no_expiration_rule": true,
+    "r2_direct_public_access_disabled": true
+  },
+  "workers": {
+    "sarv-birthday-card": {
+      "bindings_correct": true,
+      "all_access_keys_and_session_signature_valid": true,
+      "worker_matches_repository": true,
+      "worker_sha256": "f5284863c9a336d94b26000952e811d0f401ee698e6768f20b99d42098bb35e5",
+      "app_sha256": "3cc132e2ee9c1ff37692cfc8da17b888b9a1acf855e3207643d3b17786b1f636",
+      "app_bytes": 8376762,
+      "gift_status": 404
+    },
+    "sarv-birthday-card-check": {
+      "bindings_correct": true,
+      "all_access_keys_and_session_signature_valid": true,
+      "worker_matches_repository": true,
+      "worker_sha256": "f5284863c9a336d94b26000952e811d0f401ee698e6768f20b99d42098bb35e5",
+      "app_sha256": "3cc132e2ee9c1ff37692cfc8da17b888b9a1acf855e3207643d3b17786b1f636",
+      "app_bytes": 8376762,
+      "gift_status": 200
+    }
+  },
+  "storage": {
+    "sarv/": {
+      "objects": 4,
+      "manifests": 2,
+      "media": 1,
+      "referenced_media": 1,
+      "all_media_hashes_match": true,
+      "all_manifest_references_exist": true,
+      "api_matches_r2": true,
+      "current_matches_immutable_revision": true
+    },
+    "verification/": {
+      "objects": 22,
+      "manifests": 16,
+      "media": 5,
+      "referenced_media": 5,
+      "all_media_hashes_match": true,
+      "all_manifest_references_exist": true,
+      "api_matches_r2": true,
+      "current_matches_immutable_revision": true
+    }
+  }
+}

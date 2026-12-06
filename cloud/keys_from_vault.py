@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 vault = Path(os.environ['SARV_VAULT_FILE']).read_text()
-section = vault.split('### Sarv Birthday Studio — 2026-12-06 専用API・鍵', 1)[1]
+section = vault.split('### Sarv Birthday Card — 2026-12-06 再構築用アプリ鍵', 1)[1]
 labels = {
     'edit': '編集用鍵', 'view': '閲覧用鍵', 'session': '本番セッション署名秘密',
     'test_edit': '検証編集鍵', 'test_view': '検証閲覧鍵',

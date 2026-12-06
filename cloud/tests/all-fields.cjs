@@ -3,8 +3,9 @@
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const keys=JSON.parse(fs.readFileSync(process.env.SARV_KEYS_FILE||'/workspace/.credentials/sarv-birthday.json'));
-const stage='https://sarv-birthday-check.lighthouse19718.workers.dev';
-const production='https://sarv-birthday.lighthouse19718.workers.dev';
+const stage=process.env.SARV_TEST_ORIGIN;
+const production=process.env.SARV_PRODUCTION_ORIGIN;
+if(!stage||!production||stage===production)throw Error('Set separate test and production origins');
 const out=process.env.SARV_AUDIT_OUTPUT||'/workspace/sarv-audit';fs.mkdirSync(out,{recursive:true});
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
 const hash=value=>crypto.createHash('sha256').update(typeof value==='string'?value:JSON.stringify(canonical(value))).digest('hex');
@@ -12,7 +13,7 @@ const stable=value=>{const copy=structuredClone(value);delete copy.draftId;delet
 const wait=p=>p.waitForFunction(()=>typeof ready!=='undefined'&&ready,null,{timeout:60000});
 const report={time:new Date().toISOString(),checks:[],productionWrites:0};
 (async()=>{
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox'],proxy:process.env.HTTPS_PROXY?{server:process.env.HTTPS_PROXY}:undefined});
+ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox',...(process.env.SARV_PROXY_CA_SPKI?['--ignore-certificate-errors-spki-list='+process.env.SARV_PROXY_CA_SPKI]:[])],proxy:process.env.HTTPS_PROXY?{server:process.env.HTTPS_PROXY}:undefined});
  let p,backup,giftBackup,lastVersion;
  try{
   const context=await browser.newContext({reducedMotion:'reduce'});const live=await context.newPage();

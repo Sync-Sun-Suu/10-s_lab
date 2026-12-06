@@ -1,0 +1,14 @@
+{
+  "time": "2026-12-06T07:36:35.332Z",
+  "checks": [
+    "production saved content exactly matches approved baseline, excluding local draft ID and update timestamp",
+    "all 20 tracks, links, playback choices, audio, lyrics, filenames, labels, letter, signature, fonts, cover, album order/captions/tints, opening audio/vocal/photo slots and comments round-trip exactly",
+    "JSON and independent portable HTML retain every field and embedded media without cloud requests",
+    "live gift omits hidden legacy slots and denies their files while editor keeps all nine slots",
+    "online event retries offline pending save without clicking Save now",
+    "production draft and revision unchanged throughout audit"
+  ],
+  "productionWrites": 0,
+  "result": "pass",
+  "stagingContentsRestored": true
+}

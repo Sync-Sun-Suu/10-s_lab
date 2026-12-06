@@ -1,9 +1,10 @@
 const {chromium}=require('playwright');const fs=require('node:fs');const assert=require('node:assert/strict');
 const keys=JSON.parse(fs.readFileSync(process.env.SARV_KEYS_FILE||'/workspace/.credentials/sarv-birthday.json'));
-const origin=process.env.SARV_TEST_ORIGIN||'https://sarv-birthday-check.lighthouse19718.workers.dev';
+const origin=process.env.SARV_TEST_ORIGIN;
+if(!origin)throw Error('Set SARV_TEST_ORIGIN to the dedicated verification worker');
 const wait=async p=>p.waitForFunction(()=>typeof ready!=='undefined'&&ready,{},{timeout:60000});
 (async()=>{
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox'],proxy:process.env.HTTPS_PROXY?{server:process.env.HTTPS_PROXY}:undefined});
+ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox',...(process.env.SARV_PROXY_CA_SPKI?['--ignore-certificate-errors-spki-list='+process.env.SARV_PROXY_CA_SPKI]:[])],proxy:process.env.HTTPS_PROXY?{server:process.env.HTTPS_PROXY}:undefined});
  try{
  const a=await browser.newContext({viewport:{width:744,height:1000},reducedMotion:'reduce'});const p=await a.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
  p.setDefaultTimeout(60000);p.on('response',r=>{if(r.url().includes('/api/')&&r.status()>=400)r.text().then(t=>console.log('API error',new URL(r.url()).pathname,r.status(),t)).catch(()=>{})});
