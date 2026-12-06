@@ -4,7 +4,7 @@ const cloudMedia=new Map();
 const cloudPendingKey='sarv-cloud-pending-v1';
 async function cloudRequest(path,options={}){
  const response=await fetch(path,{...options,credentials:'same-origin',cache:'no-store'});
- if(!response.ok){let msg='Could not save online. Your copy is kept on this device.';try{msg=(await response.json()).error||msg}catch{}const error=Error(msg);error.status=response.status;throw error}
+ if(!response.ok){let msg='Could not save online. Keep this page open and download a copy.';try{msg=(await response.json()).error||msg}catch{}const error=Error(msg);error.status=response.status;throw error}
  return response;
 }
 function cloudStatus(message,error=false){saveStatus(message,error);const n=$('cloudStatus');if(n){n.textContent=message;n.classList.toggle('error',error)}}
@@ -68,7 +68,7 @@ function cloudFlush(){
    if(at===revision){dirty=false;await cloudClearLocal().catch(()=>{});cloudStatus('Saved online')}
    else await cloudKeepLocal(JSON.parse(JSON.stringify(d)),cloudEtag).catch(()=>{});
    return true;
-  }catch(error){if(error.status===409)cloudConflict=true;cloudStatus(error.message,true);return false}
+  }catch(error){if(error.status===409)cloudConflict=true;cloudStatus(error.status?error.message:'Not saved online. Keep this page open; use Save studio data to keep a copy.',true);return false}
  });return cloudSaving;
 }
 function cloudSetup(){

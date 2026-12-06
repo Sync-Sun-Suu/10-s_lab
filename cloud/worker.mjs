@@ -99,5 +99,5 @@ export default {async fetch(request,env){
   if(!['/studio','/gift'].includes(p))return new Response('Not found',{status:404});
   const app=await env.BUCKET.get(key(env,'app/index.html'));if(!app)return new Response('Studio is being prepared.',{status:503});
   return new Response(method==='HEAD'?null:app.body,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'strict-origin-when-cross-origin','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'}});
- }catch(error){return json({error:'Saving could not finish. Your current copy is still on this device. Please try again.'},500)}
+ }catch(error){return json({error:'The request could not finish. Please try again.'},500)}
 }};

@@ -42,3 +42,7 @@ Each worker reads its own `PREFIX + app/index.html`, so a staging upload does no
 ## Original browser-local data
 
 This service cannot read a different website’s browser storage. If Sarv’s old draft or downloaded backup survives, use the old studio’s “Save studio data” and the new studio’s “Load studio data.” All imported media is uploaded and versioned here. Building the API is not evidence that the previously missing uploads have been recovered.
+
+## Deployment verification — 2026-12-06
+
+Production is live. `production-verification.json` records the deployed HTML hash and an actual save followed by exact restoration in an independent Chromium browser context. `verification.json` records the broader staging tests above. Phone and tablet screenshots were visually reviewed. The approved original HTML remains byte-for-byte unchanged. These checks did not recover Sarv’s previously missing browser-local uploads or test her iOS device.
