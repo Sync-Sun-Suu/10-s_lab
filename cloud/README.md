@@ -27,7 +27,7 @@ python cloud/build.py
 node --test cloud/tests/api.test.mjs
 ```
 
-Set `SARV_VAULT_FILE` to the local copy of private `Projects/Codex.md` and `SARV_KEYS_FILE` to the protected JSON populated from that vault (`edit`, `view`, `session`, `test_edit`, `test_view`, `test_session`). Do not generate replacement keys for routine deployment.
+Set `SARV_VAULT_FILE` to the local copy of private `Projects/Codex.md` and `SARV_KEYS_FILE` to a protected JSON path outside this repository. Restore the six existing keys using `python cloud/keys_from_vault.py`; it refuses to overwrite a mismatched existing key file. Do not generate replacement keys for routine deployment. The account token and R2 credentials are read directly from the same private vault.
 
 ```sh
 python cloud/deploy.py --test --app
@@ -46,3 +46,19 @@ This service cannot read a different website’s browser storage. If Sarv’s ol
 ## Deployment verification — 2026-12-06
 
 Production is live. `production-verification.json` records the deployed HTML hash and an actual save followed by exact restoration in an independent Chromium browser context. `verification.json` records the broader staging tests above. Phone and tablet screenshots were visually reviewed. The approved original HTML remains byte-for-byte unchanged. These checks did not recover Sarv’s previously missing browser-local uploads or test her iOS device.
+
+## Independent storage audit — 2026-12-06
+
+The follow-up audit compares the private vault, deployed Worker modules/bindings, app HTML, authenticated API state, every stored revision and media hash. Production is read only during this audit. `storage-verification.json` and `all-fields-verification.json` record its results. The initial production draft matched the approved baseline exactly except for its local draft ID and update timestamp.
+
+```sh
+python cloud/keys_from_vault.py
+python cloud/tests/storage-audit.py
+node cloud/tests/all-fields.cjs
+```
+
+Both commands require `SARV_VAULT_FILE` / `SARV_KEYS_FILE` as appropriate; the browser command uses the verification credentials only for writes. Optional `SARV_AUDIT_OUTPUT` points to a private directory outside the repository (default `/workspace/sarv-audit`); raw state, HTML and staging backups there are private and must not be committed. `SARV_CHECK_INITIAL_CONTENT=1` additionally checks the untouched initial production content; use it only before Sarv begins editing. The browser audit preserves/restores the verification draft and gift content, while retaining its test revisions as history.
+
+The audit covered every field in all 20 tracks, fonts, letter, signature, cover, album captions/order/tints, opening music/vocals and nine legacy photo slots. JSON and independent HTML preserved the full editable data. The online event saved an offline draft without another save-button click. A discovered discrepancy was fixed: cloud gifts now include only the seven visible letter photo slots, matching the original gift HTML; the editor retains all nine legacy slots. The viewer cannot fetch files referenced only by the omitted slots.
+
+Full R2 paths are `sarv/app/index.html`, `sarv/current.json`, `sarv/revisions/<revision>.json`, `sarv/assets/<sha256>`, and (after publishing) `sarv/gift.json`. Verification uses identical paths under `verification/`. The unused top-level `app/index.html` is an initial deployment artifact; neither Worker reads it. The live bucket has no saved-object expiration rule, managed public access is disabled, and it has no custom public domains. Its only default lifecycle rule aborts incomplete multipart uploads after seven days; it does not delete completed saved files. No secrets were rotated. Revisions and media remain in the dedicated bucket; the studio lists its latest 100 versions, and older revisions remain in R2 for operator-assisted restoration. This is revision history in the same bucket, supplemented by portable downloads; it is not a second external backup service.

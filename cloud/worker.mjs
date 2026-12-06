@@ -70,6 +70,7 @@ export default {async fetch(request,env){
     if(request.headers.get('If-Match')!==current.etag)return json({error:'Save the latest changes before creating the gift.'},409);
     const gift={...current.data,state:{...current.data.state,gift:true}};
     gift.state.previousNote='';gift.state.previousSig='';
+    if(gift.state.opening)gift.state.opening={...gift.state.opening,photos:(gift.state.opening.photos||[]).slice(0,7),photoComments:(gift.state.opening.photoComments||[]).slice(0,7)};
     await env.BUCKET.put(key(env,'gift.json'),JSON.stringify(gift),{httpMetadata:{contentType:'application/json'}});
     return json({url:url.origin+'/gift#key='+env.VIEW_KEY,revision:gift.revision});
    }

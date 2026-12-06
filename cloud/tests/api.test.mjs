@@ -36,3 +36,20 @@ test('files are verified and retained; unpublished files stay private',async()=>
  assert.equal(save.status,200);await call('/api/publish','POST',null,editor,{'If-Match':save.headers.get('etag')});
  assert.equal(await (await call('/api/assets/'+id,'GET',null,viewer)).text(),'wave bytes');
 });
+test('gift excludes legacy hidden letter slots while the editor retains them',async()=>{
+ const {call,editor,viewer}=await fixture();
+ const visible=await digest('visible photo'),hidden=await digest('legacy hidden photo');
+ for(const [id,body] of [[visible,'visible photo'],[hidden,'legacy hidden photo']])assert.equal((await call('/api/assets/'+id,'PUT',body,editor,{'Content-Type':'image/png'})).status,200);
+ const ref=id=>({$asset:id,type:'image/png'}),s=state();
+ s.previousNote='Private earlier letter';s.previousSig='Private signature';
+ s.opening={photos:[ref(visible),'','','','','','',ref(hidden),''],photoComments:['Visible note','','','','','','','Hidden legacy note','']};
+ const save=await call('/api/state','PUT',{state:s},editor,{'If-Match':'none'});assert.equal(save.status,200);
+ assert.equal((await call('/api/publish','POST',null,editor,{'If-Match':(await save.json()).version})).status,200);
+ const gift=(await (await call('/api/gift','GET',null,viewer)).json()).state;
+ assert.equal(gift.opening.photos.length,7);assert.equal(gift.opening.photoComments.length,7);assert.equal(gift.previousNote,'');assert.equal(gift.previousSig,'');
+ assert.equal((await call('/api/assets/'+visible,'GET',null,viewer)).status,200);
+ assert.equal((await call('/api/assets/'+hidden,'GET',null,viewer)).status,404);
+ const draft=(await (await call('/api/state','GET',null,editor)).json()).state;
+ assert.equal(draft.opening.photos.length,9);assert.equal(draft.opening.photoComments[7],'Hidden legacy note');assert.equal(draft.previousNote,'Private earlier letter');
+ assert.equal((await call('/api/assets/'+hidden,'GET',null,editor)).status,200);
+});
