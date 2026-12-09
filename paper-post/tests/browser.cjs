@@ -24,6 +24,29 @@ assert(await q.evaluate(()=>writes.length>0&&writes.every(b=>b.length<=20)));ass
 await q.screenshot({path:'/workspace/paper-post-connected.png',fullPage:true});
 await q.click('#print');await q.click('#stop');await q.waitForFunction(()=>document.querySelector('#printStatus').textContent.includes('送信を止めた'));
 const download=q.waitForEvent('download');await q.click('#download');const file=await download;assert((await fs.promises.stat(await file.path())).size>1000);
+// A failed service lookup triggers a delayed browser disconnection. Preserve
+// the original failure on screen, rather than replacing it with 'disconnected'.
+await q.evaluate(()=>{
+ Object.defineProperty(navigator,'bluetooth',{configurable:true,value:{requestDevice:async()=>{
+  let cb;const gatt={connected:false,connect:async()=>{gatt.connected=true;return {getPrimaryServices:async()=>{throw new DOMException('service discovery failed','NotFoundError')}}},disconnect:()=>{gatt.connected=false;setTimeout(()=>cb?.(),20)}};
+  return {name:'X6h-0000',gatt,addEventListener:(_,fn)=>cb=fn};
+ }}});
+});
+await q.click('#connect');await q.waitForFunction(()=>document.querySelector('#connectionError').textContent.includes('service discovery failed'));
+await q.waitForTimeout(80);
+assert.match(await q.locator('#status').textContent(),/印刷用の接続確認で止まった/);
+assert.equal(await q.locator('#print').isDisabled(),true);
+assert.equal(await q.locator('#connect').isDisabled(),false);
+// Retrying via the direct-service API recovers and clears the previous error.
+await q.evaluate(()=>{
+ Object.defineProperty(navigator,'bluetooth',{configurable:true,value:{requestDevice:async()=>{
+  const gatt={connected:false,connect:async()=>{gatt.connected=true;return {getPrimaryService:async()=>({getCharacteristic:async()=>({uuid:'ae01'})})}},disconnect:()=>{gatt.connected=false}};
+  return {name:'X6h-0000',gatt,addEventListener:()=>{}};
+ }}});
+});
+await q.click('#connect');await q.waitForFunction(()=>!document.querySelector('#print').disabled);
+assert.equal(await q.locator('#connectionError').textContent(),'');
+console.log('PASS: service failure survives delayed disconnect; NotFoundError stage retained; direct-service retry recovers');
 assert.deepEqual(errors,[]);console.log('PASS: unsupported browser guidance; explicit X6h selection; zero writes on connect; image sending; cancellation; PNG download; 390px layout; no JS errors');
 }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

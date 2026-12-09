@@ -20,8 +20,13 @@ Protocol reference: [Maksim Nazarov, tinyprint-x6h](https://github.com/nazarovmi
 
 ```sh
 node --test paper-post/tests/protocol.test.mjs
+node --test paper-post/tests/connection.test.mjs
 python paper-post/tests/lzo-reference.py
 node paper-post/tests/browser.cjs
 ```
 
 The Python cross-check uses the installed FFmpeg `libavutil` LZO1X decoder to verify 11 boundary lengths and the full final image row. Browser checks use a fake BLE device; they do not establish physical printer compatibility.
+
+## Connection test 2
+
+The connection now probes the known AE30/AE00 services and AE01 characteristic directly, with enumeration as a fallback. A failed unrelated service does not abort the search, and short UUIDs are normalized. Connection errors retain their stage and message even when cleanup causes a later disconnect event. A service-discovery NotFoundError is no longer mislabeled as cancelling device selection. The page displays “接続テスト 2” to identify this version. Physical Bluefy/X6h validation is still pending.
