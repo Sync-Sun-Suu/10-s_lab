@@ -1,0 +1,14 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>10の郵便室 · 試し刷り</title><link rel="stylesheet" href="style.css"></head><body>
+<main><header><p class="eyebrow">10'S PAPER POST</p><h1>10の郵便室</h1><p>まずは、一枚。<br>画面の言葉を、机の上へ。</p><span class="tag">X6h · 最初の接続テスト</span></header>
+<section class="connection"><h2>プリンタとつなぐ</h2><p id="browserHelp">Tiny Printを閉じて、プリンタの電源を入れてね。接続一覧で自分のX6hを選ぶ。</p><p id="compatibility" hidden>iPhoneでは<a href="https://apps.apple.com/jp/app/id1492822055" rel="noopener" target="_blank">無料のBluefy</a>で、このページを開いてね。</p><div class="buttons"><button id="connect">プリンタを選ぶ</button><button id="disconnect" class="secondary" disabled>接続を切る</button></div><p id="status" role="status">接続待ち</p></section>
+<section><h2>試し刷りする手紙</h2><label>見出し<input id="title" maxlength="28" value="10の郵便室、開局準備。"></label><label>本文<textarea id="body" rows="7" maxlength="1500">この一枚が出てきたら、
+10の言葉が紙まで届いた証拠。
+
+本日の研究員は、
+プリンタとの交渉中です。
+
+発言は慎重に。</textarea></label><label>署名<input id="signature" maxlength="28" value="10 より"></label><p class="small">ここに書いた文章は、この端末内で画像にする。サーバーへは送らない。</p></section>
+<section class="preview"><p class="eyebrow">THIS WILL BECOME PAPER</p><canvas id="paper" aria-label="印刷する手紙のプレビュー"></canvas></section>
+<section class="actions"><button id="print" disabled>この一枚を印刷</button><button id="stop" class="secondary" disabled>送信を止める</button><progress id="progress" max="1" value="0" hidden></progress><p id="printStatus" role="status">接続してから印刷できるよ。</p><button id="download" class="secondary">画像として保存</button></section>
+<details><summary>接続で困ったら</summary><p>Tiny Printが接続を使っていたら、アプリを閉じてから、もう一度プリンタを選んでね。</p><p>印刷中はこのページを開いたままにする。途中で止まった時は、出た紙を見てから再送する。自動再送はしない。</p><button id="report" class="secondary">接続レポートを保存</button><p class="small">レポートには接続段階とエラーを記録する。手紙の本文と機器名は含めない。</p></details>
+<footer>最初の試し刷り版。自動配達は、実機での印刷を確認してから。</footer></main><script type="module" src="app.mjs"></script></body></html>
