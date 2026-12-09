@@ -31,9 +31,11 @@ enum ReceiverKey {
     private var printerObservation: AnyCancellable?
     private struct Pending: Codable { let job: Letter; var outcome: String? }
     private var pendingURL: URL { FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Tenfold-pending.json") }
+    private var historyURL: URL { FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Tenfold-letters.json") }
     private init() {
         enabled = UserDefaults.standard.bool(forKey:"receiverEnabled")
         pending = (try? Data(contentsOf:pendingURL)).flatMap { try? JSONDecoder().decode(Pending.self,from:$0) }
+        letters = (try? Data(contentsOf:historyURL)).flatMap { try? JSONDecoder().decode([Letter].self,from:$0) } ?? []
         printerObservation = printer.$ready.removeDuplicates().sink { [weak self] ready in
             if ready { Task { @MainActor in await self?.receive() } }
         }
@@ -59,6 +61,7 @@ enum ReceiverKey {
     func registerPush(_ token: Data) async { do { _=try await request("register",["token":token.map{String(format:"%02x",$0)}.joined()]) } catch { message=error.localizedDescription } }
     func foreground() {
         poll?.cancel()
+        Task { do { try await refreshHistory() } catch { /* Keep the last readable copy offline. */ } }
         if enabled { UIApplication.shared.registerForRemoteNotifications() }
         poll=Task { while !Task.isCancelled {
             // Stopping the foreground timer must not cancel an active Bluetooth job.
@@ -67,6 +70,12 @@ enum ReceiverKey {
         } }
     }
     func background() { poll?.cancel();poll=nil } // Native Bluetooth owns an active print; no fake keep-alive.
+    private func refreshHistory() async throws {
+        let saved=try JSONDecoder().decode([Letter].self,from:await request("list"))
+        try FileManager.default.createDirectory(at:historyURL.deletingLastPathComponent(),withIntermediateDirectories:true)
+        try JSONEncoder().encode(saved).write(to:historyURL,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+        letters=saved
+    }
     private func persist() throws {
         try FileManager.default.createDirectory(at:pendingURL.deletingLastPathComponent(),withIntermediateDirectories:true)
         if let pending { try JSONEncoder().encode(pending).write(to:pendingURL,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication]) }
@@ -84,7 +93,7 @@ enum ReceiverKey {
                 }
                 pending=nil;try persist()
             }
-            letters=try JSONDecoder().decode([Letter].self,from:await request("list"))
+            try await refreshHistory()
             guard printer.ready else { message="プリンタにつながると、手紙を受け取れます。";return }
             let data=try await request("claim")
             guard let job=try JSONDecoder().decode(Letter?.self,from:data) else { return }
@@ -112,7 +121,7 @@ enum ReceiverKey {
                 _=try await request("finish",["id":job.id,"claim":job.claim ?? "","result":saved.outcome ?? "uncertain"])
                 pending=nil;try persist()
             }
-            letters=try JSONDecoder().decode([Letter].self,from:await request("list"))
+            try await refreshHistory()
         } catch { message=error.localizedDescription }
     }
     func resolve(_ letter: Letter, printed: Bool) async {

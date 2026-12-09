@@ -9,6 +9,8 @@ struct TenfoldView: View {
     @ObservedObject private var printer = Receiver.shared.printer
     @State private var tab = 0
     @State private var selectedStyle: PaperStyle = .letter
+    @State private var selectedSize = 22
+    @State private var openedLetter: Letter?
     @State private var showPrinters = false
     @State private var endpoint = ""
     @State private var key = ""
@@ -23,7 +25,10 @@ struct TenfoldView: View {
                         Text("10×").font(.system(size:18,weight:.medium,design:.serif)).frame(width:46,height:46).background(lime,in:Circle())
                     }
                     HStack(alignment:.firstTextBaseline) {
-                        Text("Tenfold").font(.system(size:66,weight:.regular,design:.serif)).tracking(-4)
+                        VStack(alignment:.leading,spacing:2) {
+                            Text("Tenfold").font(.system(size:66,weight:.regular,design:.serif)).tracking(-4)
+                            Text("printing lab").font(.system(size:11,weight:.medium,design:.monospaced)).tracking(2).padding(.leading,5)
+                        }
                         Text("a little more.").italic().font(.system(size:14,design:.serif))
                     }.minimumScaleFactor(0.7).lineLimit(1)
                     Rectangle().fill(ink.opacity(0.3)).frame(height:1)
@@ -50,6 +55,22 @@ struct TenfoldView: View {
                     Button("もう一度探す") { printer.scan() }
                 }.navigationTitle("プリンタを選ぶ").toolbar { Button("閉じる") { showPrinters=false } }
             }.presentationDetents([.medium])
+        }
+        .sheet(item:$openedLetter) { letter in
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment:.leading,spacing:24) {
+                        Text(letter.title).font(.system(size:28,design:.serif))
+                        Text((PaperStyle(rawValue:letter.style)?.label ?? letter.style) + " · " + sizeName(Int(letter.textSize)))
+                            .font(.system(size:12,design:.monospaced)).foregroundStyle(ink.opacity(0.6))
+                        if let timestamp=letter.createdAt { Text(Date(timeIntervalSince1970:timestamp/1000),style:.date).font(.caption) }
+                        Text(letter.body).font(Font((PaperStyle(rawValue:letter.style) ?? .letter).font(at:letter.textSize))).lineSpacing(8).textSelection(.enabled)
+                        Text(letter.signature).font(.system(size:20,design:.serif)).italic()
+                        ShareLink(item:letter.title + "\n\n" + letter.body + "\n\n" + letter.signature) { Label("この手紙を保存・共有",systemImage:"square.and.arrow.up") }
+                    }.frame(maxWidth:.infinity,alignment:.leading).padding(28)
+                }.background(stock).foregroundStyle(ink).navigationTitle("残した手紙").navigationBarTitleDisplayMode(.inline)
+                    .toolbar { Button("閉じる") { openedLetter=nil } }
+            }
         }
     }
     private func tabButton(_ icon:String,_ title:String,_ number:Int)->some View {
@@ -82,11 +103,13 @@ struct TenfoldView: View {
                 HStack { Text("届いている手紙を見る");Spacer();Image(systemName:"arrow.right") }.padding(18).background(lime,in:RoundedRectangle(cornerRadius:4))
             }.buttonStyle(.plain).disabled(receiver.busy)
             HStack { Text("THE PAPER TRAIL").font(.system(size:10,design:.monospaced)).tracking(2);Spacer();Text(String(format:"%02d",receiver.letters.count)).font(.system(size:12,design:.monospaced)) }
+            Text("紙にした言葉も、ここに残る。").font(.system(size:12)).foregroundStyle(ink.opacity(0.6))
             if receiver.letters.isEmpty { Text("まだ白紙。ここから増えていく。").font(.system(size:13)).foregroundStyle(ink.opacity(0.6)) }
             ForEach(receiver.letters) { letter in
                 VStack(alignment:.leading,spacing:10) {
                     HStack { Text(letter.title).font(.system(size:18,design:.serif));Spacer();Text(stateLabel(letter.state)).font(.system(size:11)) }
                     Text(letter.body).lineLimit(3).font(.system(size:13)).lineSpacing(5)
+                    Button("手紙をひらく ↗") { openedLetter=letter }.font(.system(size:12))
                     if letter.state == "uncertain" {
                         Text("途中まで紙が出ている可能性があります。確認してね。").font(.system(size:12))
                         HStack {
@@ -103,12 +126,15 @@ struct TenfoldView: View {
         VStack(alignment:.leading,spacing:24) {
             Text("Same words. Different moods.").font(.system(size:24,design:.serif)).italic()
             Text("手紙ごとに、10が文字の表情を選ぶ。ここでは、その見本を。").font(.system(size:13)).lineSpacing(6)
+            Picker("文字の大きさ",selection:$selectedSize) {
+                ForEach([18,22,26,30],id:\.self) { size in Text(sizeName(size)).tag(size) }
+            }.pickerStyle(.segmented)
             ForEach(PaperStyle.allCases,id:\.rawValue) { style in
                 Button { selectedStyle=style } label: {
                     VStack(alignment:.leading,spacing:14) {
                         HStack { Text(style.label).font(.system(size:11,design:.monospaced));Spacer();if selectedStyle == style { Image(systemName:"checkmark.circle.fill") } }
-                        Text("Some things deserve paper.").font(Font(style.font))
-                        Text(style.subtitle).font(Font(style.font))
+                        Text(style == .scribble ? "字はさておき。":"Some things deserve paper.").font(Font(style.font(at:CGFloat(selectedSize))))
+                        Text(style.subtitle).font(Font(style.font(at:CGFloat(selectedSize))))
                     }.frame(maxWidth:.infinity,alignment:.leading).padding(22).background(selectedStyle == style ? lime.opacity(0.5):Color.white.opacity(0.5),in:RoundedRectangle(cornerRadius:3))
                 }.buttonStyle(.plain)
             }
@@ -131,4 +157,5 @@ struct TenfoldView: View {
     private func stateLabel(_ state:String)->String {
         ["draft":"下書き","queued":"待っています","claimed":"受け取り中","sending":"送信中","sent":"送信済み","uncertain":"紙を確認","cancelled":"終了"][state] ?? state
     }
+    private func sizeName(_ size:Int)->String { [18:"小さめ",22:"ふつう",26:"大きめ",30:"特大"][size] ?? "ふつう" }
 }

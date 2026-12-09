@@ -11,7 +11,7 @@ function setup(){
 }
 test('separate sender and receiver credentials; missing secrets fail closed',async()=>{const {call,env}=setup();assert.equal((await call('/device/claim',{})).status,401);assert.equal((await call('/mcp',{},env.RECEIVER_TOKEN)).status,401);assert.equal((await worker.fetch(new Request('https://tenfold.test/mcp',{method:'POST'}),{})).status,401)});
 test('MCP prepares, explicitly queues, and a receiver claims exactly once',async()=>{
- const {mcp,call,env}=setup();const draft={id:'one',title:'For Sumie',body:'一枚届いた。',signature:'10',style:'letter'};
+ const {mcp,call,env}=setup();const draft={id:'one',title:'For Sumie',body:'一枚届いた。',signature:'10',style:'scribble',fontSize:26};
  let r=await (await mcp('prepare_letter',draft)).json();assert.equal(r.result.isError,undefined);
  assert.equal(await (await call('/device/claim',{},env.RECEIVER_TOKEN)).json(),null);
  r=await(await mcp('print_letter',{id:'one'})).json();const queued=JSON.parse(r.result.content[0].text);assert.equal(queued.state,'queued');assert.equal(queued.wake,'unconfigured');
@@ -19,6 +19,7 @@ test('MCP prepares, explicitly queues, and a receiver claims exactly once',async
  const job=jobs.find(Boolean);assert.equal((await call('/device/begin',{id:'one',claim:job.claim},env.RECEIVER_TOKEN)).status,200);
  assert.equal((await call('/device/finish',{id:'one',claim:job.claim,result:'sent'},env.RECEIVER_TOKEN)).status,200);
  await mcp('print_letter',{id:'one'});assert.equal(await (await call('/device/claim',{},env.RECEIVER_TOKEN)).json(),null);
+ const archive=await(await call('/device/list',{},env.RECEIVER_TOKEN)).json();assert.equal(archive[0].fontSize,26);assert.equal(archive[0].style,'scribble');assert.equal(archive[0].body,draft.body);
 });
 test('device token cannot be read through public device routes; GET cannot claim',async()=>{const {env,call}=setup();assert.equal((await call('/device/register',{token:'a'.repeat(64)},env.RECEIVER_TOKEN)).status,200);assert.equal((await call('/device/push-token',{},env.RECEIVER_TOKEN)).status,404);assert.equal((await worker.fetch(new Request('https://tenfold.test/device/claim',{headers:{authorization:'Bearer '+env.RECEIVER_TOKEN}}),env)).status,405)});
 test('oversized body is rejected before parsing',async()=>{const {call}=setup();assert.equal((await call('/mcp',{x:'x'.repeat(20000)})).status,413)});

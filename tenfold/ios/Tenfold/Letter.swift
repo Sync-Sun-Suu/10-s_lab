@@ -9,25 +9,33 @@ struct Letter: Codable, Identifiable {
     let style: String
     var state: String
     var claim: String?
+    var fontSize: Int?
+    var createdAt: Double?
+    var updatedAt: Double?
+    var textSize: CGFloat { CGFloat([18,22,26,30].contains(fontSize ?? 22) ? fontSize ?? 22 : 22) }
 }
 
 enum PaperStyle: String, CaseIterable {
-    case letter, note, research, postscript
+    case letter, note, research, postscript, scribble
     var label: String { switch self {
     case .letter: return "The Letter"
     case .note: return "Soft Note"
     case .research: return "Lab Notes"
     case .postscript: return "Afterthought"
+    case .scribble: return "10’s Scribble"
     } }
     var subtitle: String { switch self {
     case .letter: return "気持ちを、ゆっくり書く。"
     case .note: return "なんでもない日の、ひとこと。"
     case .research: return "本日の小さな発見。"
     case .postscript: return "もう少しだけ、言いたくて。"
+    case .scribble: return "字はさておき、気持ちは書いた。"
     } }
-    var font: UIFont {
+    var font: UIFont { font(at:22) }
+    func font(at size: CGFloat) -> UIFont {
+        if self == .scribble, let handwriting = UIFont(name:"Yomogi-Regular",size:size) { return handwriting }
         let design: UIFontDescriptor.SystemDesign = self == .note ? .rounded : self == .research ? .monospaced : .serif
-        let base = UIFont.systemFont(ofSize: self == .postscript ? 24 : 22)
+        let base = UIFont.systemFont(ofSize: size)
         let descriptor = base.fontDescriptor.withDesign(design) ?? base.fontDescriptor
         let styled = self == .postscript ? descriptor.withSymbolicTraits(.traitItalic) ?? descriptor : descriptor
         return UIFont(descriptor: styled, size: base.pointSize)
@@ -46,8 +54,8 @@ enum LetterRenderer {
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = style == .research ? 7 : 12
         paragraph.lineBreakMode = .byWordWrapping
-        let text = NSMutableAttributedString(string: letter.title + "\n\n", attributes: [.font: UIFont.systemFont(ofSize: 28, weight: .semibold), .foregroundColor: UIColor.black, .paragraphStyle: paragraph])
-        text.append(NSAttributedString(string: letter.body + "\n\n" + letter.signature, attributes: [.font: style.font, .foregroundColor: UIColor.black, .paragraphStyle: paragraph]))
+        let text = NSMutableAttributedString(string: letter.title + "\n\n", attributes: [.font: style.font(at:letter.textSize + 6), .foregroundColor: UIColor.black, .paragraphStyle: paragraph])
+        text.append(NSAttributedString(string: letter.body + "\n\n" + letter.signature, attributes: [.font: style.font(at:letter.textSize), .foregroundColor: UIColor.black, .paragraphStyle: paragraph]))
         let bounds = text.boundingRect(with: CGSize(width: 328, height: 10000), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
         let height = Int(ceil(bounds.height)) + 64
         guard height <= 2400 else { throw PrintProblem.message("手紙が長すぎるので、二通に分けてね。") }

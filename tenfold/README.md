@@ -12,7 +12,7 @@
 | 部分 | 現在の状態 |
 | --- | --- |
 | [操作できる画面見本](https://sync-sun-suu.github.io/10-s_lab/tenfold/) | 静的なデザイン見本。印刷・接続・受信は行わない |
-| Cloudflareキュー・MCP・APNs送信 | ソース実装、Nodeの模擬ストレージ／通信テスト11件成功。本番未配置 |
+| Cloudflareキュー・MCP・APNs送信 | ソース実装、Nodeの模擬ストレージ／通信テスト13件成功。本番未配置 |
 | SwiftUI・Core Bluetooth・文字組み | ソース実装。iOSビルド・署名・実機確認は未実施 |
 | iPhoneで別アプリに切り替えて新しい手紙を受信・印刷 | 未確認。次の実機検証対象 |
 | [既存Bluefy試し刷り](https://sync-sun-suu.github.io/10-s_lab/paper-post/?v=2) | SumieのX6h実機で印刷成功済み。今回変更していない |
@@ -27,7 +27,11 @@ Linuxの現在の作業環境にはSwiftコンパイラとXcodeがない。Apple
 - `tests/design.cjs`: 390 / 768 / 1440pxでの画面操作と表示検証。
 - `THIRD_PARTY_NOTICES.md`: X6hプロトコル参照元のMIT告知。
 
-4書体は `letter`（The Letter）、`note`（Soft Note）、`research`（Lab Notes）、`postscript`（Afterthought）。HTMLの見本とiOSのシステムフォントは同じ方向性を持つが、同じフォントファイルではない。実際の紙面はiPhoneで別途確認する。画像生成AIを本文に使わない。
+5書体は `letter`（The Letter）、`note`（Soft Note）、`research`（Lab Notes）、`postscript`（Afterthought）、`scribble`（10’s Scribble）。手書き用のYomogiは日本語・英語ともWebとiOSに同じフォントを同梱。ライセンスは `fonts/OFL.txt`。残る4種類はHTMLの見本とiOSのシステムフォントは同じ方向性を持つが、同じフォントファイルではない。実際の紙面はiPhoneで別途確認する。画像生成AIを本文に使わない。
+
+本文の大きさは `fontSize: 18 | 22 | 26 | 30`（384px幅の印刷画像上のピクセル単位）。未指定時は22。10が手紙ごとに選び、書体とともに保存する。表示の名前は小さめ／ふつう／大きめ／特大。画面見本でも切り替えられる。
+
+印刷後も本文・署名・書体・文字サイズ・作成日時を保持する。iOSソースには全文を開く画面、共有ボタン、取得済み履歴の端末内コピーを追加。通信がない間も取得済みの手紙を読む設計。ブラウザの「残した手紙の見え方」は明示した見本で、実際の印刷履歴ではない。
 
 ## 配達の流れ
 
@@ -72,4 +76,4 @@ node tenfold/tests/design.cjs
 
 画面テストにはPlaywrightとChromiumが必要。環境に合わせて `NODE_PATH`、`CHROMIUM_PATH`、`TENFOLD_REVIEW_DIR` を指定できる。NodeテストはCloudflare本番や実iPhoneの検証ではない。
 
-実機の完了条件：ネイティブから一枚、和文句読点・画像方向・4書体、カメラ／ChatGPTへの切替中の継続、新着通知からの起動と印刷、ロック時、プリンタ切断時、通信切断後の重複防止、長文の背景送信、署名と再導入経路。これらが終わるまで「閉じていても自動印刷が完成」と言わない。
+実機の完了条件：ネイティブから一枚、和文句読点・画像方向・5書体と4段階のサイズ、カメラ／ChatGPTへの切替中の継続、新着通知からの起動と印刷、ロック時、プリンタ切断時、通信切断後の重複防止、長文の背景送信、署名と再導入経路。これらが終わるまで「閉じていても自動印刷が完成」と言わない。

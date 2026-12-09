@@ -8,3 +8,16 @@ test('claim expiry can retry before sending; sending expiry cannot retry paper',
 test('uncertain paper blocks later jobs until explicitly resolved',()=>{const q=session();q('prepare',letter);q('print',{id:'first'});q('claim',{claim:'A'});q('begin',{id:'first',claim:'A'});q('finish',{id:'first',claim:'A',result:'uncertain'});q('prepare',{...letter,id:'next'});q('print',{id:'next'});assert.equal(q('claim',{claim:'B'}),null);q('resolve',{id:'first',result:'cancelled'});assert.equal(q('claim',{claim:'B'}).id,'next')});
 test('finish is idempotent; sent is never requeued',()=>{const q=session();q('prepare',letter);q('print',{id:'first'});q('claim',{claim:'A'});q('begin',{id:'first',claim:'A'});q('finish',{id:'first',claim:'A',result:'sent'});assert.equal(q('finish',{id:'first',claim:'A',result:'sent'}).state,'sent');q('print',{id:'first'});assert.equal(q('claim',{claim:'B'}),null)});
 test('only valid typography and bounded content enters the queue',()=>{const q=session();for(const change of [{style:'unknown'},{body:'x'.repeat(1501)},{id:'../x'}])assert.throws(()=>q('prepare',{...letter,...change}));});
+test('handwriting and size survive printing, serialization and archive recovery',()=>{
+ let state;
+ const q=(action,input={})=>{const result=transition(state,action,input,1000);state=JSON.parse(JSON.stringify(result.state));return result.result};
+ q('prepare',{...letter,style:'scribble',fontSize:30});q('print',{id:letter.id});q('claim',{claim:'A'});q('begin',{id:letter.id,claim:'A'});q('finish',{id:letter.id,claim:'A',result:'sent'});
+ const restored=transition(JSON.parse(JSON.stringify(state)),'list',{},2000).result[0];
+ assert.equal(restored.body,letter.body);assert.equal(restored.signature,letter.signature);assert.equal(restored.style,'scribble');assert.equal(restored.fontSize,30);assert.equal(restored.state,'sent');assert.equal(restored.claim,undefined);
+ assert.throws(()=>q('prepare',{...letter,style:'scribble',fontSize:18}),/another/);
+});
+test('legacy letters get the regular size; invalid sizes cannot enter the queue',()=>{
+ const q=session();assert.equal(q('prepare',letter).fontSize,22);assert.equal(q('prepare',{...letter,fontSize:22}).fontSize,22);
+ for(const fontSize of [0,23,22.5,'22',null,100000])assert.throws(()=>q('prepare',{...letter,id:'invalid',fontSize}),/font size/);
+ const old={jobs:[{...letter,state:'sent'}]};assert.equal(transition(old,'list',{},1000).result[0].fontSize,22);
+});

@@ -10,11 +10,17 @@ targets:
   Tenfold:
     type: application
     platform: iOS
-    sources: [Tenfold]
+    sources:
+      - path: Tenfold
+      - path: ../fonts/Yomogi-Regular.ttf
+        buildPhase: resources
+      - path: ../fonts/OFL.txt
+        buildPhase: resources
     info:
       path: Tenfold/Info.plist
       properties:
         CFBundleDisplayName: Tenfold
+        UIAppFonts: [Yomogi-Regular.ttf]
         UILaunchScreen: {}
         NSBluetoothAlwaysUsageDescription: Tenfoldが手紙をプリンタへ届けるためにBluetoothを使います。
         UIBackgroundModes: [bluetooth-central, remote-notification]
