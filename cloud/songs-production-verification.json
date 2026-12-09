@@ -1,0 +1,11 @@
+{
+  "time": "2026-12-09T14:14:54.328Z",
+  "result": "pass",
+  "productionStateUnchanged": true,
+  "productionGiftUnchanged": true,
+  "productionWrites": 0,
+  "servedHTMLSha256": "ae945453944452a5319f86125e8db5a1526b960980e093510892885203b31ecd",
+  "addSongVisible": true,
+  "existingTracks": 20,
+  "viewport": "390x844 Chromium (not physical iPhone)"
+}

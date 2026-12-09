@@ -1,0 +1,15 @@
+{
+  "time": "2026-12-09T14:10:45.049Z",
+  "checks": [
+    "real Add song controls grow legacy 20 tracks to 32; existing tracks, photos and letters unchanged; new title, label, lyrics, YouTube and audio saved",
+    "all 32 tracks, links, playback choices, audio, lyrics, filenames, labels, letter, signature, fonts, cover, album order/captions/tints, opening audio/vocal/photo slots and comments round-trip exactly",
+    "actual JSON/editable HTML/gift HTML downloads preserve 32 songs and media; portable addition 33 survives reload; importing 20 and 32 rebuilds rail and picker",
+    "live gift omits hidden legacy slots and denies their files while editor keeps all nine slots",
+    "online event retries offline pending save without clicking Save now",
+    "32-song gift remains frozen after later edits; phone layout has no page overflow",
+    "production draft and revision unchanged throughout audit"
+  ],
+  "productionWrites": 0,
+  "result": "pass",
+  "stagingContentsRestored": true
+}

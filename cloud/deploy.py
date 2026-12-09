@@ -38,5 +38,5 @@ if __name__=='__main__':
   if code==404:code,result=call('/r2/buckets','POST',{'name':bucket})
   if not result.get('success'):raise SystemExit('Bucket preparation failed: '+str(result.get('errors')))
   print('Dedicated bucket ready:',bucket)
- if '--app' in sys.argv:upload_object(('verification/' if '--test' in sys.argv else 'sarv/')+'app/index.html',(root/'dist/index.html').read_bytes(),'text/html; charset=utf-8')
  deploy('--test' in sys.argv)
+ if '--app' in sys.argv:upload_object(('verification/' if '--test' in sys.argv else 'sarv/')+'app/index.html',(root/'dist/index.html').read_bytes(),'text/html; charset=utf-8')

@@ -13,7 +13,7 @@ async function cookieRole(request,env,role){
 async function role(request,env){if(await cookieRole(request,env,'edit'))return 'edit';if(await cookieRole(request,env,'view'))return 'view';return ''}
 function assets(state){const found=new Set();function visit(v){if(!v||typeof v!=='object')return;if(v.$asset){if(!/^[a-f0-9]{64}$/.test(v.$asset)||typeof v.type!=='string')throw Error('Invalid media reference');found.add(v.$asset)}else for(const c of Object.values(v))visit(c)}visit(state);return found}
 function validState(state){
- if(!state||typeof state!=='object'||!Array.isArray(state.tracks)||state.tracks.length!==20||!Array.isArray(state.photos)||state.photos.length>1000)throw Error('Invalid studio data');
+ if(!state||typeof state!=='object'||!Array.isArray(state.tracks)||state.tracks.length<1||state.tracks.some(t=>!t||typeof t!=='object'||Array.isArray(t))||!Array.isArray(state.photos)||state.photos.length>1000)throw Error('Invalid studio data');
  if(typeof state.note!=='string'||state.note.length>12000)throw Error('Invalid letter');
  const text=JSON.stringify(state);if(text.length>2*1024*1024||text.includes('data:audio/')||text.includes('data:image/'))throw Error('Upload media before saving');
  return assets(state);

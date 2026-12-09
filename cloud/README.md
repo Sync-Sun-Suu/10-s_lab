@@ -14,7 +14,9 @@ The approved birthday card is served by a dedicated Cloudflare Worker. Photos, m
 
 ## Preservation and access
 
-The original `axiom-birthday.html` remains byte-for-byte identical to approved baseline `378508f`. The build adds cloud saving and studio controls while preserving the card design, animation and media.
+The card design, animation and embedded media retain the approved baseline. The December 9 update adds an **Add song** button in Studio → Your songs and removes the fixed 20-track requirement. Existing tracks remain in order; each click appends a blank disc and opens its editor. Added tracks persist in cloud saves, portable JSON/HTML, and published gifts. There is no 30-song cap; the existing overall file/save size limits still apply.
+
+After editing, **Create / update gift link** updates the shared gift snapshot. The private studio link remains editable for later additions.
 
 Each save writes an immutable revision before updating the current draft. Conditional writes reject stale-device overwrites. Failed requests retain pending edits locally and retry after reconnection. A failed initial load does not initialize an empty remote draft. Earlier versions can be reviewed and explicitly restored.
 
@@ -47,6 +49,7 @@ Set `SARV_TEST_ORIGIN` and `SARV_PRODUCTION_ORIGIN` explicitly. The browser test
 ```sh
 node cloud/tests/browser.cjs
 node cloud/tests/all-fields.cjs
+node cloud/tests/songs.cjs
 python cloud/tests/storage-audit.py
 ```
 
@@ -59,3 +62,9 @@ These are independent Chromium contexts at phone/tablet widths, not a test on Sa
 `rebuild-browser-verification.json`, `rebuild-production-verification.json`, `rebuild-all-fields-verification.json` and `rebuild-storage-verification.json` describe this deployment. Initial production content was saved and restored exactly in a second browser; the 20-track/all-field audit then left production unchanged. Deployed module/app bytes, six app keys, current state, all revisions and referenced media matched the private records and local source. Direct public R2 access is disabled; completed saved files have no expiration rule. Production gift publication is left for Sarv after editing.
 
 The original unprefixed verification JSON files describe the earlier deployment, not this rebuild.
+
+## Song addition verification — 2026-12-09
+
+`songs-verification.json` records real Add song clicks from 20 to 32 tracks, exact cloud recovery in another browser, downloaded JSON/editable HTML/gift HTML, an offline 33rd song surviving reload, and imports between different track counts. Existing tracks and other content remain unchanged. Verification draft/gift contents are restored afterward. `songs-production-verification.json` records the production code update with the saved draft and published gift unchanged.
+
+The server is deployed before the app HTML, so the new Add song interface is served only after the API supports variable track counts. Existing 20-track files remain compatible.

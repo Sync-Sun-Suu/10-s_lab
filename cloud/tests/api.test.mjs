@@ -53,3 +53,23 @@ test('gift excludes legacy hidden letter slots while the editor retains them',as
  assert.equal(draft.opening.photos.length,9);assert.equal(draft.opening.photoComments[7],'Hidden legacy note');assert.equal(draft.previousNote,'Private earlier letter');
  assert.equal((await call('/api/assets/'+hidden,'GET',null,editor)).status,200);
 });
+
+test('added songs survive saves, history and gift updates beyond thirty',async()=>{
+ const {call,editor,viewer}=await fixture();const s=state();
+ let r=await call('/api/state','PUT',{state:s},editor,{'If-Match':'none'});assert.equal(r.status,200);const initial=await r.json();
+ s.tracks.push(...Array.from({length:12},(_,i)=>({title:'Added '+(i+21),video:'dQw4w9WgXcQ',audio:'',lyrics:'New lyrics '+i})));
+ r=await call('/api/state','PUT',{state:s},editor,{'If-Match':initial.version});assert.equal(r.status,200);const added=await r.json();
+ assert.deepEqual((await (await call('/api/state','GET',null,editor)).json()).state.tracks,s.tracks);
+ assert.equal((await (await call('/api/versions/'+initial.revision,'GET',null,editor)).json()).state.tracks.length,20);
+ assert.equal((await call('/api/state','PUT',{state:state()},editor,{'If-Match':initial.version})).status,409);
+ assert.equal((await call('/api/publish','POST',null,editor,{'If-Match':added.version})).status,200);
+ s.tracks.push({title:'Later song',audio:'',video:''});
+ r=await call('/api/state','PUT',{state:s},editor,{'If-Match':added.version});assert.equal(r.status,200);const later=await r.json();
+ assert.equal((await (await call('/api/gift','GET',null,viewer)).json()).state.tracks.length,32);
+ await call('/api/publish','POST',null,editor,{'If-Match':later.version});
+ assert.equal((await (await call('/api/gift','GET',null,viewer)).json()).state.tracks.length,33);
+ for(const tracks of [[],[null],[[]]]){
+  const invalid=await call('/api/state','PUT',{state:{...s,tracks}},editor,{'If-Match':later.version});assert.notEqual(invalid.status,200);
+ }
+ assert.deepEqual((await (await call('/api/state','GET',null,editor)).json()).state.tracks,s.tracks);
+});
