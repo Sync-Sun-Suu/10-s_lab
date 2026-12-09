@@ -30,3 +30,9 @@ Copyright 2020 The Yomogi Project Authors (https://github.com/satsuyako/YomogiFo
 Source: https://github.com/google/fonts/tree/main/ofl/yomogi
 Unmodified font: fonts/Yomogi-Regular.ttf. Full license: fonts/OFL.txt.
 Bundled for web and iOS so Japanese and Latin handwriting use the same font.
+
+## Japanese web type samples
+
+Shippori Mincho, Zen Maru Gothic, BIZ UDGothic, Zen Kurenaido and Klee One are bundled as WOFF2 files under fonts/letter, fonts/note, fonts/research, fonts/postscript and fonts/scribble. Each directory includes its complete OFL.txt copyright and SIL Open Font License 1.1. The WOFF2 files are lossless packaging of the original TTF fonts.
+
+Sources: https://github.com/google/fonts/tree/main/ofl/shipporimincho , https://github.com/google/fonts/tree/main/ofl/zenmarugothic , https://github.com/google/fonts/tree/main/ofl/bizudgothic , https://github.com/google/fonts/tree/main/ofl/zenkurenaido , https://github.com/google/fonts/tree/main/ofl/kleeone

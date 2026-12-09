@@ -29,6 +29,8 @@ Linuxの現在の作業環境にはSwiftコンパイラとXcodeがない。Apple
 
 5書体は `letter`（The Letter）、`note`（Soft Note）、`research`（Lab Notes）、`postscript`（Afterthought）、`scribble`（10’s Scribble）。手書き用のYomogiは日本語・英語ともWebとiOSに同じフォントを同梱。ライセンスは `fonts/OFL.txt`。残る4種類はHTMLの見本とiOSのシステムフォントは同じ方向性を持つが、同じフォントファイルではない。実際の紙面はiPhoneで別途確認する。画像生成AIを本文に使わない。
 
+Web見本の日本語はv5でShippori Mincho / Zen Maru Gothic / BIZ UDGothic / Zen Kurenaido / Klee Oneへ変更し、カードと紙のプレビューに共通適用。英文のカード見本とv4の配置は維持し、Type studioの大きな英文見出しだけを除いた。今回iOSソースは変更していないため、iOSの書体との統一は実機確認前の残作業。
+
 本文の大きさは `fontSize: 18 | 22 | 26 | 30`（384px幅の印刷画像上のピクセル単位）。未指定時は22。10が手紙ごとに選び、書体とともに保存する。表示の名前は小さめ／ふつう／大きめ／特大。画面見本でも切り替えられる。
 
 印刷後も本文・署名・書体・文字サイズ・作成日時を保持する。iOSソースには全文を開く画面、共有ボタン、取得済み履歴の端末内コピーを追加。通信がない間も取得済みの手紙を読む設計。ブラウザの「残した手紙の見え方」は明示した見本で、実際の印刷履歴ではない。

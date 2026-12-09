@@ -9,3 +9,18 @@
 .strap{justify-content:flex-end;min-height:34px}.strap>span.printing-lab{font:10px/1.5 'Courier New',monospace;letter-spacing:2px;padding:0;margin:0;color:var(--ink);opacity:.65}
 .size-picker button{font-family:var(--serif);line-height:1;min-height:46px;padding:10px 4px}.size-picker button[data-size="18"]{font-size:15px}.size-picker button[data-size="22"]{font-size:19px}.size-picker button[data-size="26"]{font-size:23px}.size-picker button[data-size="30"]{font-size:27px}
 .nav{min-height:44px;justify-content:center}
+
+/* Japanese samples and paper use the selected Japanese face. */
+@font-face{font-family:TenfoldMincho;src:url('../fonts/letter/ShipporiMincho-Regular.woff2') format('woff2');font-display:swap}
+.style-card[data-style="letter"],.paper.letter{--jp-face:TenfoldMincho}
+@font-face{font-family:TenfoldRound;src:url('../fonts/note/ZenMaruGothic-Regular.woff2') format('woff2');font-display:swap}
+.style-card[data-style="note"],.paper.note{--jp-face:TenfoldRound}
+@font-face{font-family:TenfoldGothic;src:url('../fonts/research/BIZUDGothic-Regular.woff2') format('woff2');font-display:swap}
+.style-card[data-style="research"],.paper.research{--jp-face:TenfoldGothic}
+@font-face{font-family:TenfoldPen;src:url('../fonts/postscript/ZenKurenaido-Regular.woff2') format('woff2');font-display:swap}
+.style-card[data-style="postscript"],.paper.postscript{--jp-face:TenfoldPen}
+@font-face{font-family:TenfoldHand;src:url('../fonts/scribble/KleeOne-Regular.woff2') format('woff2');font-display:swap}
+.style-card[data-style="scribble"],.paper.scribble{--jp-face:TenfoldHand}
+.styles .style-card>span.jp-sample{font-family:var(--jp-face),serif!important;font-size:18px;line-height:1.7}
+.paper:is(.letter,.note,.research,.postscript,.scribble) .letter-body{font-family:var(--jp-face),serif!important}
+.style-card .face-scribble,.paper.scribble h2,.paper.scribble .signature span,.paper.scribble .signature b,.archive-sample h3,.archive-body{font-family:TenfoldHand,serif!important}

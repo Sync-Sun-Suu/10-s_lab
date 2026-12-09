@@ -12,7 +12,7 @@ const assert=require('node:assert/strict');
    page.on('pageerror',e=>errors.push(e.message));
    await page.route('https://tenfold.test/**',route=>{
     const file=new URL(route.request().url()).pathname.slice(1)||'index.html';
-    route.fulfill({body:fs.readFileSync(path.join(__dirname,'..',file)),contentType:file.endsWith('.css')?'text/css':file.endsWith('.js')?'text/javascript':file.endsWith('.ttf')?'font/ttf':file.endsWith('.svg')?'image/svg+xml':'text/html'});
+    route.fulfill({body:fs.readFileSync(path.join(__dirname,'..',file)),contentType:file.endsWith('.css')?'text/css':file.endsWith('.js')?'text/javascript':file.endsWith('.woff2')?'font/woff2':file.endsWith('.ttf')?'font/ttf':file.endsWith('.svg')?'image/svg+xml':'text/html'});
    });
    await page.goto('https://tenfold.test/');await page.evaluate(()=>document.fonts.ready);
    assert(await page.locator('#letters').isVisible());
@@ -25,11 +25,27 @@ const assert=require('node:assert/strict');
    for(const style of ['letter','note','research','postscript','scribble']){
     await page.click(`[data-style="${style}"]`);await page.click('#view-paper');
     assert(await page.locator('#paper').evaluate((el,s)=>el.classList.contains(s),style));
+    const paperFamily=await page.locator('#paper .letter-body').evaluate(el=>getComputedStyle(el).fontFamily);
+    const sampleFamily=await page.locator(`[data-style=\"${style}\"] .jp-sample`).evaluate(el=>getComputedStyle(el).fontFamily);
+    assert.equal(paperFamily,sampleFamily,'Paper must use the same Japanese font as its card');
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.click('#explore');
    }
-   await page.evaluate(()=>document.fonts.load('20px Yomogi','字はさておき。'));
-   assert(await page.evaluate(()=>document.fonts.check('20px Yomogi')));
+   assert.equal(await page.locator('#type-title').textContent(),'書体');
+   const faces=await page.evaluate(async()=>{
+    const results=[];
+    for(const sample of document.querySelectorAll('.jp-sample')){
+     const computed=getComputedStyle(sample),family=computed.fontFamily;
+     if(parseFloat(computed.fontSize)<18)throw new Error('Japanese sample is too small');
+     await document.fonts.load('24px '+family,'今日は、ここまで。また明日、続きを。');
+     if(!document.fonts.check('24px '+family))throw new Error('Font missing: '+family);
+     const canvas=document.createElement('canvas');canvas.width=650;canvas.height=60;
+     const ctx=canvas.getContext('2d');ctx.font='24px '+family;ctx.fillText('今日は、ここまで。また明日、続きを。',0,40);
+     results.push(canvas.toDataURL());
+    }
+    return results;
+   });
+   assert.equal(new Set(faces).size,5,'All five Japanese samples must render different glyph shapes');
    let previousSize=0;
    for(const size of [18,22,26,30]){
     await page.click(`[data-size="${size}"]`);await page.click('#view-paper');
@@ -51,6 +67,6 @@ const assert=require('node:assert/strict');
    await page.screenshot({path:path.join(out,`settings-${width}.png`),fullPage:true});
    await page.close();
   }
-  assert.deepEqual(errors,[]);console.log('PASS: 390/768/1440px, five styles, bundled handwriting, four sizes, archive sample, navigation, no overflow or JavaScript errors.');
+  assert.deepEqual(errors,[]);console.log('PASS: 390/768/1440px, five distinct Japanese fonts on cards and paper, four sizes, archive sample, navigation, no overflow or JavaScript errors.');
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
