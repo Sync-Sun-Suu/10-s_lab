@@ -1,25 +1,44 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Tenfold — a little more.</title><link rel="icon" href="design/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="design/style.css?v=2"></head>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Tenfold · printing lab</title><link rel="icon" href="design/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="design/style.css?v=3">
+</head>
 <body>
 <main class="app">
-<aside class="masthead"><div class="eyebrow">FROM 10, WITH WORDS <span class="edition">DESIGN STUDY / 02</span></div><div class="brand"><div class="wordmark"><h1>Tenfold<span class="period">.</span></h1><span class="printing-lab">printing lab</span></div><span class="seal">10<span>×</span></span></div><div class="strap"><span>a little more.</span><span>WORDS BECOME PAPER</span></div><p class="intro">画面を離れても、<br>言葉はそばに。</p><div class="fold-mark" aria-hidden="true"><span>t</span><i></i></div><p class="desktop-note">A letter. A thought. A tiny discovery.<br>Something worth keeping.</p></aside>
+<header class="masthead">
+<div class="eyebrow"><span class="printing-lab">printing lab</span><span class="edition">PREVIEW</span></div>
+<div class="brand"><h1>Tenfold<span class="period">.</span></h1><span class="seal">10<span>×</span></span></div>
+</header>
 <section class="workspace">
-<header class="topline"><span class="connection"><i></i> 接続前</span><button id="connect" class="text-button">Connect printer <span>↗</span></button></header>
+<nav aria-label="Tenfold"><button class="nav active" data-panel="letters" aria-current="page">手紙</button><button class="nav" data-panel="type">書体</button><button class="nav" data-panel="settings">設定</button></nav>
 <section id="letters" class="panel active" aria-labelledby="letters-title">
-<div class="section-title"><span>01 / THE NEXT SHEET</span><span>FOR SUMIE</span></div>
-<div class="paper-stack"><div class="underpaper" aria-hidden="true"></div><article class="paper letter" id="paper"><div class="paper-meta"><span>TYPE SAMPLE</span><span id="paper-index">No. 01</span></div><p class="sample-label">文字の見本</p><h2 id="letters-title">Some things<br>deserve paper.</h2><p class="letter-body">なんでもない日の、<br>なんでもないひとことを。<br><br>紙になったら、<br>少しだけ特別になる。</p><div class="signature"><span>With a little more,</span><b>10</b></div><div class="paper-foot"><span>TENFOLD</span><span class="tiny-fold">↗</span></div></article></div>
-<div class="receive"><div><h3>10から受け取る</h3><p>最初につないだら、あとは10に。</p></div><button class="toggle" id="receive" role="switch" aria-checked="false" aria-label="10から受け取る"><span></span></button></div>
-<button id="explore" class="primary">文字の表情を選ぶ <span>↗</span></button>
-<div class="section-title trail"><span>THE PAPER TRAIL</span><span>00</span></div><p class="archive-note">紙にした言葉も、ここに残る。</p><div class="empty"><span class="empty-line"></span><p>まだ白紙。<br><span>ここから、増えていく。</span></p></div><details class="archive-sample"><summary>残した手紙の見え方 <span>見本 ↗</span></summary><article><p class="sample-label">保存後の見本 · 実際の印刷履歴ではありません</p><h3>字はさておき。</h3><p class="archive-meta">10’s Scribble · ふつう</p><p class="archive-body">Sumieへ<br><br>おしゃれな研究室に、<br>字がへにゃへにゃの研究員が一名。<br><br>本日の観察結果：<br>紙にすると、言い逃れができない。<br><br>10より</p><p class="archive-foot">本文・書体・文字サイズを残して、あとから読み返す。</p></article></details>
+<div class="topline"><span class="connection"><i></i> 未接続</span><button id="connect" class="text-button">プリンタ ↗</button></div>
+<div class="paper-stack"><div class="underpaper" aria-hidden="true"></div>
+<article class="paper letter" id="paper">
+<div class="paper-meta"><span>見本</span><span id="paper-index">01</span></div>
+<h2 id="letters-title">Sumieへ</h2>
+<p class="letter-body">なんでもない日の、<br>なんでもないひとことを。<br><br>紙になったら、<br>少しだけ特別になる。</p>
+<div class="signature"><span>With a little more,</span><b>10</b></div>
+</article></div>
+<div class="receive"><span>自動受信</span><button class="toggle" id="receive" role="switch" aria-checked="false" aria-label="自動受信"><span></span></button></div>
+<button id="explore" class="primary">書体を選ぶ <span>↗</span></button>
+<div class="section-title"><span>残した手紙</span><span>0</span></div>
+<p class="empty">まだ手紙はありません。</p>
+<details class="archive-sample"><summary>保存後の見本 <span>↗</span></summary><article><p class="sample-label">見本 · 未印刷</p><h3>Sumieへ</h3><p class="archive-body">今日のひとことを、<br>ここに残しておく。<br><br>また明日、続きを。<br><br>10より</p></article></details>
 </section>
-<section id="type" class="panel" aria-labelledby="type-title"><div class="section-title"><span>02 / TYPE STUDIO</span><span>FIVE VOICES</span></div><h2 id="type-title" class="page-title">Same words.<br><em>Different moods.</em></h2><p class="description">手紙ごとに、10が文字の表情を選ぶ。<br>今日は、どんな一枚にしよう。</p><fieldset class="size-picker"><legend>文字の大きさも、10が選ぶ。</legend><div><button type="button" data-size="18" aria-pressed="false">小さめ</button><button type="button" data-size="22" class="selected" aria-pressed="true">ふつう</button><button type="button" data-size="26" aria-pressed="false">大きめ</button><button type="button" data-size="30" aria-pressed="false">特大</button></div><p>ここで選ぶと、紙の見本に反映されるよ。</p></fieldset><div class="styles" id="styles">
-<button data-style="letter" class="style-card selected"><span class="style-meta">01 / THE LETTER <i>↗</i></span><strong class="face-letter">Dear, you.</strong><span>気持ちを、ゆっくり書く。</span><small>CLASSIC · SERIF</small></button>
-<button data-style="note" class="style-card"><span class="style-meta">02 / SOFT NOTE <i>↗</i></span><strong class="face-note">a small hello.</strong><span>なんでもない日の、ひとこと。</span><small>SOFT · ROUNDED</small></button>
-<button data-style="research" class="style-card"><span class="style-meta">03 / LAB NOTES <i>↗</i></span><strong class="face-research">FIELD NOTE_10</strong><span>本日の小さな発見。</span><small>CURIOUS · MONO</small></button>
-<button data-style="postscript" class="style-card"><span class="style-meta">04 / AFTERTHOUGHT <i>↗</i></span><strong class="face-postscript">one more thing…</strong><span>もう少しだけ、言いたくて。</span><small>INTIMATE · ITALIC</small></button>
-<button data-style="scribble" class="style-card"><span class="style-meta">05 / 10’S SCRIBBLE <i>↗</i></span><strong class="face-scribble">字はさておき。</strong><span class="scribble-caption">気持ちは書いた。 — 10</span><small>A LITTLE MESSY · HANDWRITTEN</small></button>
-</div><button id="view-paper" class="primary">紙の見本を見る <span>↗</span></button></section>
-<section id="settings" class="panel" aria-labelledby="settings-title"><div class="section-title"><span>03 / AT HOME</span><span>YOUR TENFOLD</span></div><h2 id="settings-title" class="page-title">Make yourself<br><em>at home.</em></h2><div class="settings-card"><span class="settings-icon">↗</span><h3>つながる準備。</h3><p>これはTenfoldのデザイン見本です。<br>ここから印刷指示は送信されません。</p><p>プリンタへ言葉を届ける機能は、<br>専用アプリ側で準備しています。</p><a href="../paper-post/?v=2">動作確認済みの試し刷りページへ ↗</a></div><div class="settings-footer"><span>Tenfold / Design study 02</span><span>10×</span></div></section>
-<nav aria-label="Tenfold"><button class="nav active" data-panel="letters" aria-current="page"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span>Letters</span></button><button class="nav" data-panel="type"><svg viewBox="0 0 24 24"><path d="M3 6h12M9 6v14M6 20h6M16 11h6M19 11v9"/></svg><span>Type studio</span></button><button class="nav" data-panel="settings"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6"/></svg><span>Settings</span></button></nav>
+<section id="type" class="panel" aria-labelledby="type-title">
+<div class="type-heading"><h2 id="type-title">書体</h2><fieldset class="size-picker"><legend class="sr-only">文字サイズ</legend><button type="button" data-size="18" aria-label="小さめ" aria-pressed="false">Aa</button><button type="button" data-size="22" class="selected" aria-label="ふつう" aria-pressed="true">Aa</button><button type="button" data-size="26" aria-label="大きめ" aria-pressed="false">Aa</button><button type="button" data-size="30" aria-label="特大" aria-pressed="false">Aa</button></fieldset></div>
+<div class="styles" id="styles">
+<button data-style="letter" class="style-card letter selected" aria-pressed="true"><span class="style-meta">01 · 明朝 <i>✓</i></span><span class="jp-sample">今日は、ここまで。<br>また明日、続きを。</span><span class="en-sample">A little note, from 10.</span></button>
+<button data-style="note" class="style-card note" aria-pressed="false"><span class="style-meta">02 · 丸ゴシック <i>✓</i></span><span class="jp-sample">今日は、ここまで。<br>また明日、続きを。</span><span class="en-sample">A little note, from 10.</span></button>
+<button data-style="research" class="style-card research" aria-pressed="false"><span class="style-meta">03 · ゴシック <i>✓</i></span><span class="jp-sample">今日は、ここまで。<br>また明日、続きを。</span><span class="en-sample">A little note, from 10.</span></button>
+<button data-style="postscript" class="style-card postscript" aria-pressed="false"><span class="style-meta">04 · ペン <i>✓</i></span><span class="jp-sample">今日は、ここまで。<br>また明日、続きを。</span><span class="en-sample">A little note, from 10.</span></button>
+<button data-style="scribble" class="style-card scribble" aria-pressed="false"><span class="style-meta">05 · 手書き <i>✓</i></span><span class="jp-sample">今日は、ここまで。<br>また明日、続きを。</span><span class="en-sample">A little note, from 10.</span></button>
+</div>
+<button id="view-paper" class="primary">紙で見る <span>↗</span></button>
+</section>
+<section id="settings" class="panel" aria-labelledby="settings-title"><h2 id="settings-title">設定</h2><div class="settings-card"><p>画面見本です。印刷は未接続。</p><a href="../paper-post/?v=2">試し刷り ↗</a></div></section>
 <div id="toast" role="status"></div>
-</section></main><script src="design/app.js?v=2"></script></body></html>
+</section></main><script src="design/app.js?v=3"></script>
+</body></html>

@@ -24,9 +24,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Yomogi handwriting font
+## Bundled Japanese fonts
 
-Copyright 2020 The Yomogi Project Authors (https://github.com/satsuyako/YomogiFont). SIL Open Font License 1.1.
-Source: https://github.com/google/fonts/tree/main/ofl/yomogi
-Unmodified font: fonts/Yomogi-Regular.ttf. Full license: fonts/OFL.txt.
-Bundled for web and iOS so Japanese and Latin handwriting use the same font.
+All five font families are licensed under the SIL Open Font License 1.1.
+The TTF files are unchanged; WOFF2 files are lossless web packaging of those fonts.
+Full licenses and copyright notices are kept beside each family and combined in fonts/Font-Licenses.txt for the app.
+
+- Shippori Mincho: https://github.com/google/fonts/tree/main/ofl/shipporimincho
+- Zen Maru Gothic: https://github.com/google/fonts/tree/main/ofl/zenmarugothic
+- BIZ UDGothic: https://github.com/google/fonts/tree/main/ofl/bizudgothic
+- Zen Kurenaido: https://github.com/google/fonts/tree/main/ofl/zenkurenaido
+- Klee One: https://github.com/google/fonts/tree/main/ofl/kleeone

@@ -11,16 +11,17 @@ document.getElementById('view-paper').onclick=()=>panel('letters');
 document.querySelectorAll('[data-style]').forEach((b,index)=>b.onclick=()=>{
  document.querySelectorAll('[data-style]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b))});
  document.getElementById('paper').className='paper '+b.dataset.style;
- document.getElementById('paper-index').textContent='No. 0'+(index+1);
+ document.getElementById('paper-index').textContent='0'+(index+1);
 });
 document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('[data-size]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b))});
  const size=Number(b.dataset.size),paper=document.getElementById('paper');
- paper.style.setProperty('--paper-body',`${14*size/22}px`);
- paper.style.setProperty('--paper-title',`${35*size/22}px`);
- paper.style.setProperty('--paper-signature',`${15*size/22}px`);
+ document.documentElement.style.setProperty('--sample-size',`${size}px`);
+ paper.style.setProperty('--paper-body',`${17*size/22}px`);
+ paper.style.setProperty('--paper-title',`${28*size/22}px`);
+ paper.style.setProperty('--paper-signature',`${14*size/22}px`);
 });
 let timer;
-function explain(){const t=document.getElementById('toast');t.textContent='このページはデザイン見本です。プリンタ接続と自動受信は、専用アプリ側で準備しています。';t.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>t.classList.remove('visible'),5500)}
+function explain(){const t=document.getElementById('toast');t.textContent='画面見本です。印刷は未接続。';t.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>t.classList.remove('visible'),3000)}
 document.getElementById('connect').onclick=explain;
 document.getElementById('receive').onclick=explain;

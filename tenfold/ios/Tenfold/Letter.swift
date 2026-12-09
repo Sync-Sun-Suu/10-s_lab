@@ -18,11 +18,11 @@ struct Letter: Codable, Identifiable {
 enum PaperStyle: String, CaseIterable {
     case letter, note, research, postscript, scribble
     var label: String { switch self {
-    case .letter: return "The Letter"
-    case .note: return "Soft Note"
-    case .research: return "Lab Notes"
-    case .postscript: return "Afterthought"
-    case .scribble: return "10’s Scribble"
+    case .letter: return "明朝"
+    case .note: return "丸ゴシック"
+    case .research: return "ゴシック"
+    case .postscript: return "ペン"
+    case .scribble: return "手書き"
     } }
     var subtitle: String { switch self {
     case .letter: return "気持ちを、ゆっくり書く。"
@@ -33,12 +33,15 @@ enum PaperStyle: String, CaseIterable {
     } }
     var font: UIFont { font(at:22) }
     func font(at size: CGFloat) -> UIFont {
-        if self == .scribble, let handwriting = UIFont(name:"Yomogi-Regular",size:size) { return handwriting }
-        let design: UIFontDescriptor.SystemDesign = self == .note ? .rounded : self == .research ? .monospaced : .serif
-        let base = UIFont.systemFont(ofSize: size)
-        let descriptor = base.fontDescriptor.withDesign(design) ?? base.fontDescriptor
-        let styled = self == .postscript ? descriptor.withSymbolicTraits(.traitItalic) ?? descriptor : descriptor
-        return UIFont(descriptor: styled, size: base.pointSize)
+        let name: String
+        switch self {
+        case .letter: name = "ShipporiMincho-Regular"
+        case .note: name = "ZenMaruGothic-Regular"
+        case .research: name = "BIZUDGothic-Regular"
+        case .postscript: name = "ZenKurenaido-Regular"
+        case .scribble: name = "KleeOne-Regular"
+        }
+        return UIFont(name:name,size:size) ?? UIFont.systemFont(ofSize:size)
     }
 }
 
