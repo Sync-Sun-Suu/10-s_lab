@@ -27,13 +27,11 @@ Linuxの現在の作業環境にはSwiftコンパイラとXcodeがない。Apple
 - `tests/design.cjs`: 390 / 768 / 1440pxでの画面操作と表示検証。
 - `THIRD_PARTY_NOTICES.md`: X6hプロトコル参照元のMIT告知。
 
-5書体は `letter`（明朝 / Shippori Mincho）、`note`（丸ゴシック / Zen Maru Gothic）、`research`（ゴシック / BIZ UDGothic）、`postscript`（ペン / Zen Kurenaido）、`scribble`（手書き / Klee One）。各書体の日本語・英語を同じ短文で直接比較できる。WebにはWOFF2、iOSには同じ元データのTTFを同梱。ライセンスは `fonts/Font-Licenses.txt` と各フォルダの `OFL.txt`。画像生成AIを本文に使わない。
-
-v2のYomogiとロゴ下のprinting labはSumieの指摘で不採用。v3ではprinting labを上部に移動し、標語と説明を削除。ナビゲーションを通常フローの上部タブに置き、紙面と重ならないようにした。サイズ変更は紙面に加えて書体カードにもその場で反映する。
+5書体は `letter`（The Letter）、`note`（Soft Note）、`research`（Lab Notes）、`postscript`（Afterthought）、`scribble`（10’s Scribble）。手書き用のYomogiは日本語・英語ともWebとiOSに同じフォントを同梱。ライセンスは `fonts/OFL.txt`。残る4種類はHTMLの見本とiOSのシステムフォントは同じ方向性を持つが、同じフォントファイルではない。実際の紙面はiPhoneで別途確認する。画像生成AIを本文に使わない。
 
 本文の大きさは `fontSize: 18 | 22 | 26 | 30`（384px幅の印刷画像上のピクセル単位）。未指定時は22。10が手紙ごとに選び、書体とともに保存する。表示の名前は小さめ／ふつう／大きめ／特大。画面見本でも切り替えられる。
 
-印刷後も本文・署名・書体・文字サイズ・作成日時を保持する。iOSソースには全文を開く画面、共有ボタン、取得済み履歴の端末内コピーを追加。通信がない間も取得済みの手紙を読む設計。ブラウザの「保存後の見本」は明示した見本で、実際の印刷履歴ではない。
+印刷後も本文・署名・書体・文字サイズ・作成日時を保持する。iOSソースには全文を開く画面、共有ボタン、取得済み履歴の端末内コピーを追加。通信がない間も取得済みの手紙を読む設計。ブラウザの「残した手紙の見え方」は明示した見本で、実際の印刷履歴ではない。
 
 ## 配達の流れ
 

@@ -20,28 +20,30 @@ struct TenfoldView: View {
             ScrollView {
                 VStack(alignment:.leading,spacing:28) {
                     HStack {
-                        Text("printing lab").font(.system(size:10,weight:.medium,design:.monospaced)).tracking(2)
+                        Text("FROM 10, WITH WORDS").font(.system(size:10,weight:.medium,design:.monospaced)).tracking(2)
                         Spacer()
                         Text("10×").font(.system(size:18,weight:.medium,design:.serif)).frame(width:46,height:46).background(lime,in:Circle())
                     }
                     HStack(alignment:.firstTextBaseline) {
                         VStack(alignment:.leading,spacing:2) {
                             Text("Tenfold").font(.system(size:66,weight:.regular,design:.serif)).tracking(-4)
+                            Text("printing lab").font(.system(size:11,weight:.medium,design:.monospaced)).tracking(2).padding(.leading,5)
                         }
+                        Text("a little more.").italic().font(.system(size:14,design:.serif))
                     }.minimumScaleFactor(0.7).lineLimit(1)
                     Rectangle().fill(ink.opacity(0.3)).frame(height:1)
-                    HStack(spacing:30) {
-                        tabButton("tray", "手紙", 0)
-                        tabButton("textformat", "書体", 1)
-                        tabButton("slider.horizontal.3", "設定", 2)
-                        Spacer()
-                    }
-
                     if tab == 0 { letters }
                     else if tab == 1 { typeStudio }
                     else { settings }
                 }.padding(24)
             }
+            HStack {
+                tabButton("tray", "Letters", 0)
+                Spacer()
+                tabButton("textformat", "Type studio", 1)
+                Spacer()
+                tabButton("slider.horizontal.3", "Settings", 2)
+            }.padding(.horizontal,32).padding(.vertical,18).background(stock)
         }.background(stock).foregroundStyle(ink).tint(ink)
         .sheet(isPresented:$showPrinters) {
             NavigationStack {
@@ -73,7 +75,7 @@ struct TenfoldView: View {
     }
     private func tabButton(_ icon:String,_ title:String,_ number:Int)->some View {
         Button { tab=number } label: {
-            Text(title).font(.system(size:13,weight:tab==number ? .semibold:.regular))
+            VStack(spacing:6) { Image(systemName:icon).font(.system(size:19));Text(title).font(.system(size:10,weight:tab==number ? .semibold:.regular)) }
                 .opacity(tab==number ? 1:0.45)
         }.buttonStyle(.plain)
     }
@@ -95,12 +97,13 @@ struct TenfoldView: View {
                 } else { Text("— 10").font(.system(size:22,design:.serif)).italic() }
             }.frame(maxWidth:.infinity,alignment:.leading).padding(26).background(Color.white.opacity(0.75)).rotationEffect(.degrees(-1))
             Toggle(isOn:Binding(get:{receiver.enabled},set:{receiver.setEnabled($0)})) {
-                VStack(alignment:.leading,spacing:5) { Text("10から受け取る").font(.system(size:16,weight:.medium));EmptyView() }
+                VStack(alignment:.leading,spacing:5) { Text("10から受け取る").font(.system(size:16,weight:.medium));Text("最初につないだら、あとは10に。").font(.system(size:12)).foregroundStyle(ink.opacity(0.6)) }
             }.tint(ink)
             Button { Task { await receiver.receive() } } label: {
                 HStack { Text("届いている手紙を見る");Spacer();Image(systemName:"arrow.right") }.padding(18).background(lime,in:RoundedRectangle(cornerRadius:4))
             }.buttonStyle(.plain).disabled(receiver.busy)
             HStack { Text("THE PAPER TRAIL").font(.system(size:10,design:.monospaced)).tracking(2);Spacer();Text(String(format:"%02d",receiver.letters.count)).font(.system(size:12,design:.monospaced)) }
+            Text("紙にした言葉も、ここに残る。").font(.system(size:12)).foregroundStyle(ink.opacity(0.6))
             if receiver.letters.isEmpty { Text("まだ白紙。ここから増えていく。").font(.system(size:13)).foregroundStyle(ink.opacity(0.6)) }
             ForEach(receiver.letters) { letter in
                 VStack(alignment:.leading,spacing:10) {
@@ -121,7 +124,8 @@ struct TenfoldView: View {
     }
     private var typeStudio: some View {
         VStack(alignment:.leading,spacing:24) {
-            Text("書体").font(.system(size:24,design:.serif))
+            Text("Same words. Different moods.").font(.system(size:24,design:.serif)).italic()
+            Text("手紙ごとに、10が文字の表情を選ぶ。ここでは、その見本を。").font(.system(size:13)).lineSpacing(6)
             Picker("文字の大きさ",selection:$selectedSize) {
                 ForEach([18,22,26,30],id:\.self) { size in Text(sizeName(size)).tag(size) }
             }.pickerStyle(.segmented)
@@ -129,8 +133,8 @@ struct TenfoldView: View {
                 Button { selectedStyle=style } label: {
                     VStack(alignment:.leading,spacing:14) {
                         HStack { Text(style.label).font(.system(size:11,design:.monospaced));Spacer();if selectedStyle == style { Image(systemName:"checkmark.circle.fill") } }
-                        Text("今日は、ここまで。\nまた明日、続きを。").font(Font(style.font(at:CGFloat(selectedSize))))
-                        Text("A little note, from 10.").font(Font(style.font(at:CGFloat(selectedSize) * 0.75)))
+                        Text(style == .scribble ? "字はさておき。":"Some things deserve paper.").font(Font(style.font(at:CGFloat(selectedSize))))
+                        Text(style.subtitle).font(Font(style.font(at:CGFloat(selectedSize))))
                     }.frame(maxWidth:.infinity,alignment:.leading).padding(22).background(selectedStyle == style ? lime.opacity(0.5):Color.white.opacity(0.5),in:RoundedRectangle(cornerRadius:3))
                 }.buttonStyle(.plain)
             }
