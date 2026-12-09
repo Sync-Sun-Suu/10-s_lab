@@ -1,4 +1,4 @@
-import {transition, QueueError, styles, fontSizes} from './queue.mjs';
+import {transition, QueueError, styles, fontSizes, designs} from './queue.mjs';
 import {wakePhone} from './push.mjs';
 const json = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 async function authorized(request, secret) {
@@ -8,7 +8,7 @@ async function authorized(request, secret) {
   const a=await digest(token),b=await digest(secret);let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];return diff===0;
 }
 const toolDefinitions = [
-  {name:'prepare_letter',description:'Save a Tenfold letter, typography and text size. Choose scribble for untidy handwriting, including Japanese. fontSize is in printer pixels (18 small, 22 regular, 26 large, 30 extra large). Printed letters remain readable in the archive. This does not print.',inputSchema:{type:'object',properties:{id:{type:'string'},title:{type:'string'},body:{type:'string'},signature:{type:'string'},style:{type:'string',enum:styles},fontSize:{type:'integer',enum:fontSizes,default:22}},required:['id','title','body','signature','style'],additionalProperties:false}},
+  {name:'prepare_letter',description:'Save a Tenfold letter, typography, text size and paper design. Choose digital for Japanese and Latin dot lettering. Choose scribble for untidy handwriting, including Japanese. fontSize is in printer pixels (18 small, 22 regular, 26 large, 30 extra large). Printed letters remain readable in the archive. This does not print.',inputSchema:{type:'object',properties:{id:{type:'string'},title:{type:'string'},body:{type:'string'},signature:{type:'string'},style:{type:'string',enum:styles},fontSize:{type:'integer',enum:fontSizes,default:22},design:{type:'string',enum:designs,default:'plain'}},required:['id','title','body','signature','style'],additionalProperties:false}},
   {name:'print_letter',description:'Queue a prepared letter for physical printing on Sumie’s paired printer. Repeating an ID does not make extra copies.',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id'],additionalProperties:false}},
   {name:'list_letters',description:'Read Tenfold letter states. Sent means bytes sent, not verified paper output.',inputSchema:{type:'object',properties:{},additionalProperties:false}},
   {name:'cancel_letter',description:'Cancel a draft or queued letter before a receiver claims it.',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id'],additionalProperties:false}}

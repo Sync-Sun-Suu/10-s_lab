@@ -1,4 +1,5 @@
-export const styles = ['letter', 'note', 'research', 'postscript', 'scribble'];
+export const styles = ['letter', 'note', 'research', 'postscript', 'scribble', 'digital'];
+export const designs = ['plain', 'grid', 'frame'];
 export const fontSizes = [18, 22, 26, 30];
 export class QueueError extends Error { constructor(message, status = 400) { super(message); this.status = status; } }
 const required = (v, max, name) => {
@@ -9,6 +10,7 @@ export function transition(previous, action, input, now = Date.now()) {
   const state = structuredClone(previous || {jobs: []});
   for (const job of state.jobs) {
     job.fontSize ??= 22;
+    job.design ??= 'plain';
     if (job.state === 'claimed' && job.leaseUntil < now) { job.state = 'queued'; delete job.claim; }
     // Never retry a job that may already have produced paper.
     if (job.state === 'sending' && job.leaseUntil < now) job.state = 'uncertain';
@@ -23,7 +25,9 @@ export function transition(previous, action, input, now = Date.now()) {
     if (!styles.includes(input.style)) throw new QueueError('Unknown style');
     const fontSize = input.fontSize === undefined ? 22 : input.fontSize;
     if (!fontSizes.includes(fontSize)) throw new QueueError('Invalid font size');
-    const letter = {id, title, body, signature, style: input.style, fontSize};
+    const design = input.design === undefined ? 'plain' : input.design;
+    if (!designs.includes(design)) throw new QueueError('Unknown paper design');
+    const letter = {id, title, body, signature, style: input.style, fontSize, design};
     const existing = state.jobs.find(j => j.id === id);
     if (existing) {
       if (Object.keys(letter).some(k => existing[k] !== letter[k])) throw new QueueError('ID already used for another letter', 409);

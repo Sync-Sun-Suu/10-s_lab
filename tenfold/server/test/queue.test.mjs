@@ -21,3 +21,13 @@ test('legacy letters get the regular size; invalid sizes cannot enter the queue'
  for(const fontSize of [0,23,22.5,'22',null,100000])assert.throws(()=>q('prepare',{...letter,id:'invalid',fontSize}),/font size/);
  const old={jobs:[{...letter,state:'sent'}]};assert.equal(transition(old,'list',{},1000).result[0].fontSize,22);
 });
+
+test('digital type and paper design persist through delivery and archive; legacy is plain',()=>{
+ const q=session();q('prepare',{...letter,style:'digital',design:'grid'});q('print',{id:letter.id});
+ const job=q('claim',{claim:'A'});assert.equal(job.style,'digital');assert.equal(job.design,'grid');
+ q('begin',{id:letter.id,claim:'A'});q('finish',{id:letter.id,claim:'A',result:'sent'});
+ assert.equal(q('list')[0].design,'grid');
+ assert.throws(()=>q('prepare',{...letter,style:'digital',design:'frame'}),/another/);
+ for(const design of ['unknown',null,123])assert.throws(()=>q('prepare',{...letter,id:'invalid',design}),/paper design/);
+ assert.equal(transition({jobs:[{...letter,state:'sent'}]},'list',{},1000).result[0].design,'plain');
+});
