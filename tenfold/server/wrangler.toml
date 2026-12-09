@@ -1,0 +1,16 @@
+name = "tenfold"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[[durable_objects.bindings]]
+name = "PRINT_QUEUE"
+class_name = "PrintQueue"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PrintQueue"]
+
+# Deployment intentionally has no account, route or credentials.
+# Select an explicitly authorized Tenfold destination before deploying.
+# Secrets: PRODUCER_TOKEN, RECEIVER_TOKEN (different, >=32 characters).

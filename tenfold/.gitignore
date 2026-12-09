@@ -1,0 +1,12 @@
+.dev.vars
+.env*
+.wrangler/
+node_modules/
+*.p8
+*.p12
+*.mobileprovision
+ios/*.xcodeproj/
+ios/Tenfold/Info.plist
+ios/Tenfold/Tenfold.entitlements
+ios/build/
+.DS_Store

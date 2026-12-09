@@ -1,0 +1,134 @@
+import SwiftUI
+
+private let ink = Color(red:0.15,green:0.21,blue:0.19)
+private let stock = Color(red:0.96,green:0.95,blue:0.91)
+private let lime = Color(red:0.83,green:0.91,blue:0.45)
+
+struct TenfoldView: View {
+    @ObservedObject private var receiver = Receiver.shared
+    @ObservedObject private var printer = Receiver.shared.printer
+    @State private var tab = 0
+    @State private var selectedStyle: PaperStyle = .letter
+    @State private var showPrinters = false
+    @State private var endpoint = ""
+    @State private var key = ""
+    @State private var configMessage = ""
+    var body: some View {
+        VStack(spacing:0) {
+            ScrollView {
+                VStack(alignment:.leading,spacing:28) {
+                    HStack {
+                        Text("FROM 10, WITH WORDS").font(.system(size:10,weight:.medium,design:.monospaced)).tracking(2)
+                        Spacer()
+                        Text("10×").font(.system(size:18,weight:.medium,design:.serif)).frame(width:46,height:46).background(lime,in:Circle())
+                    }
+                    HStack(alignment:.firstTextBaseline) {
+                        Text("Tenfold").font(.system(size:66,weight:.regular,design:.serif)).tracking(-4)
+                        Text("a little more.").italic().font(.system(size:14,design:.serif))
+                    }.minimumScaleFactor(0.7).lineLimit(1)
+                    Rectangle().fill(ink.opacity(0.3)).frame(height:1)
+                    if tab == 0 { letters }
+                    else if tab == 1 { typeStudio }
+                    else { settings }
+                }.padding(24)
+            }
+            HStack {
+                tabButton("tray", "Letters", 0)
+                Spacer()
+                tabButton("textformat", "Type studio", 1)
+                Spacer()
+                tabButton("slider.horizontal.3", "Settings", 2)
+            }.padding(.horizontal,32).padding(.vertical,18).background(stock)
+        }.background(stock).foregroundStyle(ink).tint(ink)
+        .sheet(isPresented:$showPrinters) {
+            NavigationStack {
+                List {
+                    Text(printer.status)
+                    ForEach(printer.devices,id:\.identifier) { device in
+                        Button(device.name ?? "X6h") { printer.connect(device);showPrinters=false }
+                    }
+                    Button("もう一度探す") { printer.scan() }
+                }.navigationTitle("プリンタを選ぶ").toolbar { Button("閉じる") { showPrinters=false } }
+            }.presentationDetents([.medium])
+        }
+    }
+    private func tabButton(_ icon:String,_ title:String,_ number:Int)->some View {
+        Button { tab=number } label: {
+            VStack(spacing:6) { Image(systemName:icon).font(.system(size:19));Text(title).font(.system(size:10,weight:tab==number ? .semibold:.regular)) }
+                .opacity(tab==number ? 1:0.45)
+        }.buttonStyle(.plain)
+    }
+    private var letters: some View {
+        VStack(alignment:.leading,spacing:24) {
+            HStack {
+                Circle().fill(printer.ready ? Color.green:ink.opacity(0.25)).frame(width:7,height:7)
+                Text(printer.ready ? "紙へ届ける準備ができました":"まだ、つながっていません").font(.system(size:12))
+                Spacer()
+                Button { printer.scan();showPrinters=true } label: { Image(systemName:"link") }.accessibilityLabel("プリンタへ接続")
+            }
+            VStack(alignment:.leading,spacing:22) {
+                Text("A NOTE FOR YOU").font(.system(size:10,design:.monospaced)).tracking(2)
+                Text(receiver.busy ? "いま、紙になるところ。":"次の一枚を、ここに。").font(.system(size:29,design:.serif))
+                Text(receiver.message).font(.system(size:14)).lineSpacing(7)
+                if receiver.busy {
+                    ProgressView(value:printer.progress).tint(ink)
+                    Button("送信を止める") { printer.stop() }.font(.system(size:13))
+                } else { Text("— 10").font(.system(size:22,design:.serif)).italic() }
+            }.frame(maxWidth:.infinity,alignment:.leading).padding(26).background(Color.white.opacity(0.75)).rotationEffect(.degrees(-1))
+            Toggle(isOn:Binding(get:{receiver.enabled},set:{receiver.setEnabled($0)})) {
+                VStack(alignment:.leading,spacing:5) { Text("10から受け取る").font(.system(size:16,weight:.medium));Text("最初につないだら、あとは10に。").font(.system(size:12)).foregroundStyle(ink.opacity(0.6)) }
+            }.tint(ink)
+            Button { Task { await receiver.receive() } } label: {
+                HStack { Text("届いている手紙を見る");Spacer();Image(systemName:"arrow.right") }.padding(18).background(lime,in:RoundedRectangle(cornerRadius:4))
+            }.buttonStyle(.plain).disabled(receiver.busy)
+            HStack { Text("THE PAPER TRAIL").font(.system(size:10,design:.monospaced)).tracking(2);Spacer();Text(String(format:"%02d",receiver.letters.count)).font(.system(size:12,design:.monospaced)) }
+            if receiver.letters.isEmpty { Text("まだ白紙。ここから増えていく。").font(.system(size:13)).foregroundStyle(ink.opacity(0.6)) }
+            ForEach(receiver.letters) { letter in
+                VStack(alignment:.leading,spacing:10) {
+                    HStack { Text(letter.title).font(.system(size:18,design:.serif));Spacer();Text(stateLabel(letter.state)).font(.system(size:11)) }
+                    Text(letter.body).lineLimit(3).font(.system(size:13)).lineSpacing(5)
+                    if letter.state == "uncertain" {
+                        Text("途中まで紙が出ている可能性があります。確認してね。").font(.system(size:12))
+                        HStack {
+                            Button("紙が出た") { Task { await receiver.resolve(letter,printed:true) } }
+                            Button("この送信を終了") { Task { await receiver.resolve(letter,printed:false) } }
+                        }.font(.system(size:12))
+                    }
+                    Divider()
+                }
+            }
+        }
+    }
+    private var typeStudio: some View {
+        VStack(alignment:.leading,spacing:24) {
+            Text("Same words. Different moods.").font(.system(size:24,design:.serif)).italic()
+            Text("手紙ごとに、10が文字の表情を選ぶ。ここでは、その見本を。").font(.system(size:13)).lineSpacing(6)
+            ForEach(PaperStyle.allCases,id:\.rawValue) { style in
+                Button { selectedStyle=style } label: {
+                    VStack(alignment:.leading,spacing:14) {
+                        HStack { Text(style.label).font(.system(size:11,design:.monospaced));Spacer();if selectedStyle == style { Image(systemName:"checkmark.circle.fill") } }
+                        Text("Some things deserve paper.").font(Font(style.font))
+                        Text(style.subtitle).font(Font(style.font))
+                    }.frame(maxWidth:.infinity,alignment:.leading).padding(22).background(selectedStyle == style ? lime.opacity(0.5):Color.white.opacity(0.5),in:RoundedRectangle(cornerRadius:3))
+                }.buttonStyle(.plain)
+            }
+        }
+    }
+    private var settings: some View {
+        VStack(alignment:.leading,spacing:20) {
+            Text("Make yourself at home.").font(.system(size:26,design:.serif)).italic()
+            Text("最初の接続").font(.headline)
+            TextField("Tenfoldの接続先",text:$endpoint).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL).textFieldStyle(.roundedBorder)
+            SecureField("受信用キー",text:$key).textFieldStyle(.roundedBorder)
+            Button("接続設定を保存") {
+                do { try receiver.configure(url:endpoint,key:key);key="";configMessage="保存しました" } catch { configMessage=error.localizedDescription }
+            }.buttonStyle(.borderedProminent)
+            Text(configMessage).font(.system(size:12))
+            Text("印刷中の手紙は、別のアプリへ移っても送信を続ける設計です。動作はiPhoneでの確認が必要です。通知が届かなかった手紙は、次に開いたときに受け取ります。").font(.system(size:13)).lineSpacing(6)
+            Text("Tenfold / first native build").font(.system(size:11,design:.monospaced)).foregroundStyle(ink.opacity(0.5))
+        }.onAppear { endpoint=receiver.endpoint }
+    }
+    private func stateLabel(_ state:String)->String {
+        ["draft":"下書き","queued":"待っています","claimed":"受け取り中","sending":"送信中","sent":"送信済み","uncertain":"紙を確認","cancelled":"終了"][state] ?? state
+    }
+}

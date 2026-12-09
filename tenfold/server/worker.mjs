@@ -1,0 +1,82 @@
+import {transition, QueueError} from './queue.mjs';
+import {wakePhone} from './push.mjs';
+const json = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
+async function authorized(request, secret) {
+  if (!secret || secret.length < 32) return false;
+  const token = request.headers.get('authorization')?.replace(/^Bearer /,'') || '';
+  const digest = async s => new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
+  const a=await digest(token),b=await digest(secret);let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];return diff===0;
+}
+const toolDefinitions = [
+  {name:'prepare_letter',description:'Save a Tenfold letter and typography. This does not print.',inputSchema:{type:'object',properties:{id:{type:'string'},title:{type:'string'},body:{type:'string'},signature:{type:'string'},style:{type:'string',enum:['letter','note','research','postscript']}},required:['id','title','body','signature','style'],additionalProperties:false}},
+  {name:'print_letter',description:'Queue a prepared letter for physical printing on Sumie’s paired printer. Repeating an ID does not make extra copies.',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id'],additionalProperties:false}},
+  {name:'list_letters',description:'Read Tenfold letter states. Sent means bytes sent, not verified paper output.',inputSchema:{type:'object',properties:{},additionalProperties:false}},
+  {name:'cancel_letter',description:'Cancel a draft or queued letter before a receiver claims it.',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id'],additionalProperties:false}}
+];
+async function readJSON(request) {
+  if (Number(request.headers.get('content-length')||0)>16384) throw new QueueError('Request too large',413);
+  const reader=request.body?.getReader();if(!reader)throw new QueueError('JSON required');
+  const chunks=[];let size=0;
+  while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>16384){await reader.cancel();throw new QueueError('Request too large',413)}chunks.push(value)}
+  const all=new Uint8Array(size);let at=0;for(const c of chunks){all.set(c,at);at+=c.length}
+  try{return JSON.parse(new TextDecoder().decode(all))}catch{throw new QueueError('Invalid JSON')}
+}
+export default {
+  async fetch(request,env) {
+    try {
+      const path=new URL(request.url).pathname;
+      if (path==='/health' && request.method==='GET') return json({service:'Tenfold',version:1});
+      const producer=path==='/mcp', receiver=path.startsWith('/device/');
+      if(!producer&&!receiver)return json({error:'Not found'},404);
+      if(!await authorized(request,producer?env.PRODUCER_TOKEN:env.RECEIVER_TOKEN))return json({error:'Unauthorized'},401);
+      if(request.method!=='POST')return new Response(null,{status:405,headers:{Allow:'POST'}});
+      const body=await readJSON(request);
+      const queue=env.PRINT_QUEUE.get(env.PRINT_QUEUE.idFromName('tenfold'));
+      const call=async(action,input={})=>{
+        const r=await queue.fetch('https://queue.internal/'+action,{method:'POST',body:JSON.stringify(input)});
+        const data=await r.json();if(!r.ok)throw new QueueError(data.error,r.status);return data;
+      };
+      if(receiver){
+        const action=path.slice(8);
+        if(!['claim','begin','finish','list','resolve','register'].includes(action))throw new QueueError('Unknown device action',404);
+        return json(await call(action,action==='claim'?{claim:crypto.randomUUID()}:body));
+      }
+      const reply=result=>json({jsonrpc:'2.0',id:body.id,result});
+      if(body.method==='notifications/initialized')return new Response(null,{status:202});
+      if(body.method==='initialize')return reply({protocolVersion:'2025-03-26',capabilities:{tools:{}},serverInfo:{name:'Tenfold',version:'0.1.0'}});
+      if(body.method==='ping')return reply({});
+      if(body.method==='tools/list')return reply({tools:toolDefinitions});
+      if(body.method==='tools/call'){
+        const action={prepare_letter:'prepare',print_letter:'print',list_letters:'list',cancel_letter:'cancel'}[body.params?.name];
+        if(!action)return json({jsonrpc:'2.0',id:body.id,error:{code:-32602,message:'Unknown tool'}});
+        try{
+          let result=await call(action,body.params.arguments||{});
+          if(action==='print'&&result.state==='queued'){
+            const {token}=await call('push-token');
+            result={...result,...await wakePhone(env,token)};
+          }
+          return reply({content:[{type:'text',text:JSON.stringify(result)}]});
+        }
+        catch(e){return reply({isError:true,content:[{type:'text',text:e.message}]})}
+      }
+      return json({jsonrpc:'2.0',id:body.id??null,error:{code:-32601,message:'Method not found'}});
+    }catch(e){return json({error:e instanceof QueueError?e.message:'Request failed'},e.status||500)}
+  }
+};
+export class PrintQueue {
+  constructor(ctx){this.ctx=ctx}
+  async fetch(request){
+    try{
+      const input=await request.json(),action=new URL(request.url).pathname.slice(1);
+      if(action==='register'){
+        if(!/^[a-f0-9]{32,200}$/.test(input.token||''))throw new QueueError('Invalid push token');
+        await this.ctx.storage.put('push-token',input.token);return json({registered:true});
+      }
+      if(action==='push-token')return json({token:await this.ctx.storage.get('push-token')||null});
+      return await this.ctx.storage.transaction(async tx=>{
+        const {state,result}=transition(await tx.get('state'),action,input);
+        await tx.put('state',state);return json(result);
+      });
+    }catch(e){return json({error:e instanceof QueueError?e.message:'Queue failed'},e.status||500)}
+  }
+}
