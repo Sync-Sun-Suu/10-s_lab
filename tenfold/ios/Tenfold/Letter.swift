@@ -78,7 +78,7 @@ enum LetterRenderer {
         let decorated = letter.design == "coffee" || letter.design == "together"
         let text = NSMutableAttributedString(string: dated.isEmpty ? "" : dated + "\n\n", attributes: [.font: UIFont.monospacedSystemFont(ofSize: 14, weight: .regular), .foregroundColor: UIColor.black, .paragraphStyle: paragraph])
         text.append(NSAttributedString(string: letter.title + "\n\n", attributes: [.font: style.font(at:letter.textSize + 6), .foregroundColor: UIColor.black, .paragraphStyle: paragraph]))
-        text.append(NSAttributedString(string: letter.body + "\n\n" + letter.signature, attributes: [.font: style.font(at:letter.textSize), .foregroundColor: UIColor.black, .paragraphStyle: paragraph]))
+        text.append(NSAttributedString(string: letter.body + (letter.signature.isEmpty ? "" : "\n\n" + letter.signature), attributes: [.font: style.font(at:letter.textSize), .foregroundColor: UIColor.black, .paragraphStyle: paragraph]))
         let bounds = text.boundingRect(with: CGSize(width: 328, height: 10000), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
         let height = Int(ceil(bounds.height)) + 64 + (decorated ? 64 : 0)
         guard height <= 2400 else { throw PrintProblem.message("手紙が長すぎるので、二通に分けてね。") }
@@ -109,8 +109,8 @@ enum LetterRenderer {
                     cg.addLine(to: CGPoint(x: CGFloat(x), y: CGFloat(y+14*dy)))
                 }
                 cg.strokePath()
-                drawCup(cg, x: letter.design == "together" ? 147 : 171, y: CGFloat(height-70), mirrored: false)
-                if letter.design == "together" { drawCup(cg, x: 237, y: CGFloat(height-70), mirrored: true) }
+                drawCup(cg, x: letter.design == "together" ? 188 : 171, y: CGFloat(height-70), mirrored: letter.design == "together")
+                if letter.design == "together" { drawCup(cg, x: 196, y: CGFloat(height-70), mirrored: false) }
             }
             text.draw(in: CGRect(x: 28, y: 28, width: 328, height: CGFloat(height - 56)))
         }

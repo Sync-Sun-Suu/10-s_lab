@@ -22,7 +22,8 @@ export function transition(previous, action, input, now = Date.now()) {
     if (!/^[a-zA-Z0-9_-]+$/.test(id)) throw new QueueError('Invalid id');
     const body = required(input.body, 1500, 'body');
     const title = required(input.title, 60, 'title');
-    const signature = required(input.signature, 60, 'signature');
+    const signature = input.signature;
+    if (typeof signature !== 'string' || signature.length > 60) throw new QueueError('Invalid signature');
     if (!styles.includes(input.style)) throw new QueueError('Unknown style');
     const fontSize = input.fontSize === undefined ? 22 : input.fontSize;
     if (!fontSizes.includes(fontSize)) throw new QueueError('Invalid font size');

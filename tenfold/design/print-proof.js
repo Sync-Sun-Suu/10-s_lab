@@ -2,11 +2,14 @@
 window.TenfoldProof=(()=>{
  const cupPath='M12 20 C12 47 21 54 34 54 C47 54 56 45 56 20 M12 22 C17 30 50 30 56 22 M56 24 C78 19 76 43 54 43 M56 29 C69 26 68 37 56 38 M11 52 C1 60 65 65 66 53 M24 14 C18 8 30 7 24 1 M38 14 C32 8 44 7 38 1';
  const coffeePath='M15 21 C23 15 46 15 53 21 C45 27 24 27 15 21 Z';
- function svg(pair){return `<svg viewBox="0 0 ${pair?150:90} 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g transform="translate(4 9)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${cupPath}"/><path d="${coffeePath}" fill="currentColor"/>${pair?`<g transform="translate(145 0) scale(-1 1)"><path d="${cupPath}"/><path d="${coffeePath}" fill="currentColor"/></g>`:''}</g></svg>`}
+ function svg(pair){
+  const shape=`<path d="${cupPath}"/><path d="${coffeePath}" fill="currentColor"/>`;
+  return `<svg viewBox="0 0 ${pair?150:90} 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g transform="translate(4 9)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${pair?`<g transform="translate(77 0) scale(-1 1)">${shape}</g><g transform="translate(69 0)">${shape}</g>`:shape}</g></svg>`;
+ }
  function cups(ctx,pair,y){
-  ctx.save();ctx.translate(pair?146:165,y);ctx.scale(.55,.55);ctx.strokeStyle='#111';ctx.fillStyle='#111';ctx.lineWidth=2;ctx.lineCap='round';
-  ctx.stroke(new Path2D(cupPath));ctx.fill(new Path2D(coffeePath));
-  if(pair){ctx.translate(145,0);ctx.scale(-1,1);ctx.stroke(new Path2D(cupPath));ctx.fill(new Path2D(coffeePath))}
+  ctx.save();ctx.translate(pair?150:165,y);ctx.scale(.55,.55);ctx.strokeStyle='#111';ctx.fillStyle='#111';ctx.lineWidth=2;ctx.lineCap='round';
+  const draw=()=>{ctx.stroke(new Path2D(cupPath));ctx.fill(new Path2D(coffeePath))};
+  if(pair){ctx.save();ctx.translate(77,0);ctx.scale(-1,1);draw();ctx.restore();ctx.translate(69,0);draw()}else draw();
   ctx.restore();
  }
  function wrap(ctx,text,width){
@@ -27,7 +30,7 @@ window.TenfoldProof=(()=>{
  }
  let generation=0;
  async function render(options){
-  const token=++generation,{style,size,design,date}=options;
+  const token=++generation,{style,size,design,date,signature}=options;
   const paper=document.getElementById('paper');
   const family=getComputedStyle(paper.querySelector('.letter-body')).fontFamily;
   const titleFamily=getComputedStyle(paper.querySelector('h2')).fontFamily;
@@ -48,11 +51,7 @@ window.TenfoldProof=(()=>{
   block(htmlText(paper.querySelector('h2')),`${style==='postscript'?'italic ':''}${size+16}px ${titleFamily}`,(size+16)*1.3,'left',22);
   block(htmlText(paper.querySelector('.letter-body')),`${size}px ${family}`,size*1.9,'left',28);
   const decorated=design==='coffee'||design==='together';
-  if(decorated)block('10より ♡',`${size}px ${family}`,size*1.5,'right',12);
-  else{
-   block('With a little more,',`italic 17px Georgia,serif`,26,'left');
-   ops.push({text:'10',font:'italic 30px Georgia,serif',align:'right',y:y-28});y+=12;
-  }
+  if(signature)block(signature,`${size}px ${family}`,size*1.5,'right',12);
   const cupY=y;
   if(decorated)y+=52;
   block('TENFOLD','9px monospace',18,'left',16);

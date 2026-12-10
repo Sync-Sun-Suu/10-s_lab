@@ -76,6 +76,7 @@ const assert=require('node:assert/strict');
     await page.click('#explore');
    }
    await page.click('[data-style="handletter"]');
+   await page.click('[data-signature="10より ♡"]');
    await page.fill('#date-value','2026-12-10');await page.locator('#date-value').dispatchEvent('change');
    await page.click('#view-paper');
    await page.waitForFunction(()=>{const s=JSON.parse(document.getElementById('print-canvas').dataset.rendered);return s.style==='handletter'&&s.date==='2026-12-10'});
@@ -91,6 +92,17 @@ const assert=require('node:assert/strict');
    assert.equal(proof.width,384);assert(proof.ink>1000);assert(proof.height>400);
    fs.writeFileSync(path.join(out,`print-letter-${width}.png`),Buffer.from(proof.url.split(',')[1],'base64'));
    await page.screenshot({path:path.join(out,`coffee-letter-${width}.png`),fullPage:true});
+   let unsignedHeight;
+   for(const signature of ['', '10', '10より ♡']){
+    await page.click('#explore');await page.click(`[data-signature="${signature}"]`);
+    await page.click('[data-style="digital"]');await page.click('button[data-design="plain"]');await page.click('button[data-design="together"]');
+    await page.click('#view-paper');
+    await page.waitForFunction(s=>JSON.parse(document.getElementById('print-canvas').dataset.rendered).signature===s,signature);
+    assert.equal(await page.locator('.signature').isVisible(),Boolean(signature));
+    assert.equal(await page.locator('.signature span').textContent(),signature);
+    const h=await page.locator('#print-canvas').evaluate(c=>c.height);
+    if(!signature)unsignedHeight=h;else assert(h>unsignedHeight,'No signature removes its print spacing');
+   }
    await page.click('#explore');await page.uncheck('#show-date');await page.click('#view-paper');
    await page.waitForFunction(()=>JSON.parse(document.getElementById('print-canvas').dataset.rendered).date==='');
    assert(await page.locator('#paper-date').isHidden());

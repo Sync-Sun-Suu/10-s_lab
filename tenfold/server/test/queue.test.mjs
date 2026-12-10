@@ -40,3 +40,10 @@ test('dated coffee stationery survives delivery; invalid calendar dates are reje
  for(const paperDate of ['2026-02-30','2026-13-10','invalid',null,10])assert.throws(()=>q('prepare',{...letter,id:'bad',paperDate}),/paper date/);
  assert.equal(transition({jobs:[{...letter,state:'sent'}]},'list',{},1000).result[0].paperDate,'');
 });
+
+test('empty signature survives delivery and archive without a default heart',()=>{
+ const q=session();q('prepare',{...letter,signature:''});q('print',{id:letter.id});assert.equal(q('claim',{claim:'S'}).signature,'');
+ q('begin',{id:letter.id,claim:'S'});q('finish',{id:letter.id,claim:'S',result:'sent'});assert.equal(q('list')[0].signature,'');
+ assert.throws(()=>q('prepare',{...letter,signature:'10'}),/another/);
+ for(const signature of [null,undefined,10,'a'.repeat(61)])assert.throws(()=>q('prepare',{...letter,id:'invalid-signature',signature}),/signature/);
+});

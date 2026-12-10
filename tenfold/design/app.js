@@ -43,9 +43,11 @@ function updateProof(){
  const date=dateToggle.checked?dateInput.value:'';
  const label=document.getElementById('paper-date');label.hidden=!date;label.textContent=date.replaceAll('-','.');label.dateTime=date;
  const cups=document.getElementById('paper-cups');cups.hidden=!decorated;cups.innerHTML=decorated?TenfoldProof.svg(design==='together'):'';
- paper.querySelector('.signature span').textContent=decorated?'10より ♡':'With a little more,';
- paper.querySelector('.signature b').hidden=decorated;
- const options={style:document.querySelector('[data-style].selected').dataset.style,size:Number(document.querySelector('[data-size].selected').dataset.size),design,date};
+ const signature=document.querySelector('[data-signature].selected').dataset.signature;
+ paper.querySelector('.signature').hidden=!signature;
+ paper.querySelector('.signature span').textContent=signature;
+ paper.querySelector('.signature b').hidden=true;
+ const options={style:document.querySelector('[data-style].selected').dataset.style,size:Number(document.querySelector('[data-size].selected').dataset.size),design,date,signature};
  const status=document.getElementById('proof-status');status.hidden=true;
  TenfoldProof.render(options).catch(()=>{document.getElementById('save-proof').removeAttribute('href');status.textContent='見本を読み込めなかった。ページをもう一度開いてね。';status.hidden=false});
 }
@@ -53,5 +55,9 @@ document.querySelectorAll('[data-style],[data-size],button[data-design]').forEac
  if(b.dataset.design==='coffee'||b.dataset.design==='together')dateToggle.checked=true;
  updateProof();
 }));
+document.querySelectorAll('[data-signature]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-signature]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b))});
+ updateProof();
+});
 dateInput.addEventListener('change',updateProof);dateToggle.addEventListener('change',updateProof);
 updateProof();
