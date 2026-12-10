@@ -45,4 +45,14 @@ final class LetterTests: XCTestCase {
         let tooLong=Letter(id:"long",title:"Long",body:String(repeating:"あいうえお",count:1000),signature:"",style:"digital",state:"queued",fontSize:30)
         XCTAssertThrowsError(try LetterRenderer.pixels(tooLong))
     }
+    @MainActor func testPrintedRowsKeepTopAndBottomInOrder() throws {
+        let format=UIGraphicsImageRendererFormat();format.scale=1;format.opaque=true
+        let image=UIGraphicsImageRenderer(size:CGSize(width:384,height:10),format:format).image { ctx in
+            UIColor.white.setFill();ctx.fill(CGRect(x:0,y:0,width:384,height:10))
+            UIColor.black.setFill();ctx.fill(CGRect(x:0,y:0,width:384,height:2))
+        }
+        let pixels=try LetterRenderer.darkness(image)
+        XCTAssertEqual(Array(pixels.prefix(384)),[UInt8](repeating:255,count:384))
+        XCTAssertEqual(Array(pixels.suffix(384)),[UInt8](repeating:0,count:384))
+    }
 }

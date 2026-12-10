@@ -38,7 +38,7 @@ export default {
       };
       if(receiver){
         const action=path.slice(8);
-        if(!['claim','begin','finish','list','resolve','register'].includes(action))throw new QueueError('Unknown device action',404);
+        if(!['claim','begin','finish','reject','list','resolve','register'].includes(action))throw new QueueError('Unknown device action',404);
         return json(await call(action,action==='claim'?{claim:crypto.randomUUID()}:body));
       }
       const reply=result=>json({jsonrpc:'2.0',id:body.id,result});

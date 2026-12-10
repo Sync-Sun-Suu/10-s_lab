@@ -14,6 +14,7 @@ struct Letter: Codable, Identifiable {
     var paperDate: String?
     var createdAt: Double?
     var updatedAt: Double?
+    var error: String?
     var textSize: CGFloat { CGFloat([18,22,26,30].contains(fontSize ?? 22) ? fontSize ?? 22 : 22) }
 }
 
@@ -114,11 +115,17 @@ enum LetterRenderer {
             }
             text.draw(in: CGRect(x: 28, y: 28, width: 328, height: CGFloat(height - 56)))
         }
-        var gray = [UInt8](repeating: 255, count: 384 * height)
+        return try darkness(image)
+    }
+    static func darkness(_ image: UIImage) throws -> [UInt8] {
+        guard let cg = image.cgImage else { throw PrintProblem.message("印刷する紙を組めなかった。") }
+        let width=cg.width, height=cg.height
+        var gray = [UInt8](repeating: 255, count: width * height)
         let converted = gray.withUnsafeMutableBytes { buffer -> Bool in
-            guard let ctx = CGContext(data: buffer.baseAddress, width: 384, height: height, bitsPerComponent: 8, bytesPerRow: 384, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue), let cg = image.cgImage else { return false }
-            ctx.translateBy(x: 0, y: CGFloat(height)); ctx.scaleBy(x: 1, y: -1)
-            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 384, height: CGFloat(height)))
+            guard let ctx = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            // CGImage rows already have the required order. Flipping this context
+            // would send the bottom of the letter to the printer first.
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)))
             return true
         }
         guard converted else { throw PrintProblem.message("印刷する紙を組めなかった。") }

@@ -68,6 +68,12 @@ export function transition(previous, action, input, now = Date.now()) {
       if (action === 'begin') {
         if (!['claimed','sending'].includes(job.state)) throw new QueueError('Job cannot begin',409);
         Object.assign(job,{state:'sending',leaseUntil:now+600000,updatedAt:now});
+      } else if (action === 'reject') {
+        // The receiver could not render this letter; no Bluetooth send has begun.
+        // Keep the letter in the archive without blocking every later delivery.
+        if (job.state !== 'claimed') throw new QueueError('Only an unstarted job can be rejected',409);
+        Object.assign(job,{state:'failed',error:required(input.error,200,'error'),updatedAt:now});
+        delete job.claim;delete job.leaseUntil;
       } else if (action === 'finish') {
         if (!['sending','uncertain','sent'].includes(job.state)) throw new QueueError('Job has not begun',409);
         if (!['sent','uncertain'].includes(input.result)) throw new QueueError('Invalid outcome');

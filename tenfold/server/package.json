@@ -1,0 +1,12 @@
+{
+  "name": "tenfold-delivery",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:runtime": "node --test test-runtime/*.test.mjs"
+  },
+  "devDependencies": {
+    "miniflare": "5.20261207.1"
+  }
+}

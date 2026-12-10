@@ -109,6 +109,7 @@ struct TenfoldView: View {
                 VStack(alignment:.leading,spacing:10) {
                     HStack { Text(letter.title).font(.system(size:18,design:.serif));Spacer();Text(stateLabel(letter.state)).font(.system(size:11)) }
                     Text(letter.body).lineLimit(3).font(.system(size:13)).lineSpacing(5)
+                    if let error=letter.error { Text(error).font(.system(size:12)) }
                     Button("手紙をひらく ↗") { openedLetter=letter }.font(.system(size:12))
                     if letter.state == "uncertain" {
                         Text("途中まで紙が出ている可能性があります。確認してね。").font(.system(size:12))
@@ -155,7 +156,7 @@ struct TenfoldView: View {
         }.onAppear { endpoint=receiver.endpoint }
     }
     private func stateLabel(_ state:String)->String {
-        ["draft":"下書き","queued":"待っています","claimed":"受け取り中","sending":"送信中","sent":"送信済み","uncertain":"紙を確認","cancelled":"終了"][state] ?? state
+        ["draft":"下書き","queued":"待っています","claimed":"受け取り中","sending":"送信中","sent":"送信済み","uncertain":"紙を確認","cancelled":"終了","failed":"印刷できませんでした"][state] ?? state
     }
     private func sizeName(_ size:Int)->String { [18:"小さめ",22:"ふつう",26:"大きめ",30:"特大"][size] ?? "ふつう" }
 }

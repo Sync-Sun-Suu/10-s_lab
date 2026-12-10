@@ -98,7 +98,14 @@ enum ReceiverKey {
             let data=try await request("claim")
             guard let job=try JSONDecoder().decode(Letter?.self,from:data) else { return }
             // Build the raster before recording that paper might have started.
-            let pixels=try LetterRenderer.pixels(job)
+            let pixels: [UInt8]
+            do { pixels=try LetterRenderer.pixels(job) }
+            catch {
+                _=try await request("reject",["id":job.id,"claim":job.claim ?? "","error":String(error.localizedDescription.prefix(200))])
+                message=error.localizedDescription
+                try await refreshHistory()
+                return
+            }
             pending=Pending(job:job,outcome:nil);try persist()
             _=try await request("begin",["id":job.id,"claim":job.claim ?? ""])
             try Task.checkCancellation()

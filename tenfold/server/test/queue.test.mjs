@@ -2,6 +2,16 @@ import {test} from 'node:test';import assert from 'node:assert/strict';
 import {transition} from '../queue.mjs';
 const letter={id:'first',title:'For Sumie',body:'一枚、届いた。',signature:'10',style:'letter'};
 const session=()=>{let s;return (a,i={},time=1000)=>{const r=transition(s,a,i,time);s=r.state;return r.result}};
+test('a letter that cannot render is archived as failed and does not block the next letter',()=>{
+ const q=session();q('prepare',letter);q('print',{id:'first'});q('claim',{claim:'A'});
+ assert.throws(()=>q('reject',{id:'first',claim:'wrong',error:'Too long'}),/match/);
+ q('reject',{id:'first',claim:'A',error:'Too long'});
+ assert.equal(q('list')[0].state,'failed');assert.equal(q('list')[0].error,'Too long');
+ assert.equal(q('print',{id:'first'}).state,'failed');
+ q('prepare',{...letter,id:'next'});q('print',{id:'next'});assert.equal(q('claim',{claim:'B'}).id,'next');
+ q('begin',{id:'next',claim:'B'});
+ assert.throws(()=>q('reject',{id:'next',claim:'B',error:'Too long'}),/unstarted/);
+});
 test('preparing is not printing; duplicate IDs do not produce duplicate jobs',()=>{const q=session();assert.equal(q('prepare',letter).state,'draft');assert.equal(q('claim',{claim:'A'}),null);q('prepare',letter);q('print',{id:'first'});q('print',{id:'first'});assert.equal(q('list').length,1);assert.throws(()=>q('prepare',{...letter,body:'different'}),/another/)});
 test('only one receiver can claim; wrong claims cannot start printing',()=>{const q=session();q('prepare',letter);q('print',{id:'first'});q('claim',{claim:'A'});assert.equal(q('claim',{claim:'B'}),null);assert.throws(()=>q('begin',{id:'first',claim:'B'}),/match/);assert.equal(q('begin',{id:'first',claim:'A'}).state,'sending')});
 test('claim expiry can retry before sending; sending expiry cannot retry paper',()=>{const q=session();q('prepare',letter);q('print',{id:'first'});q('claim',{claim:'A'});assert.equal(q('claim',{claim:'B'},62000).claim,'B');q('begin',{id:'first',claim:'B'},62001);assert.equal(q('claim',{claim:'C'},700000),null);assert.equal(q('list',{},700000)[0].state,'uncertain');assert.equal(q('print',{id:'first'},700000).state,'uncertain')});
