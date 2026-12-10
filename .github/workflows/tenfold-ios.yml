@@ -16,7 +16,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install project generator
-        run: brew install xcodegen
+        run: brew install xcodegen lzo
+      - name: Verify printer encoding independently
+        working-directory: tenfold/ios
+        run: |
+          swiftc Tenfold/X6hProtocol.swift Tests/ProtocolFixtures.swift -o /tmp/tenfold-protocol
+          /tmp/tenfold-protocol > /tmp/tenfold-protocol.json
+          python3 Tests/verify_protocol.py /tmp/tenfold-protocol.json "$(brew --prefix lzo)/lib/liblzo2.dylib"
       - name: Generate project
         working-directory: tenfold/ios
         run: xcodegen generate
