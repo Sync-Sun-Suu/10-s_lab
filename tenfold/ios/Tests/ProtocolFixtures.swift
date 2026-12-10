@@ -26,7 +26,10 @@ enum PrintProblem: Error { case message(String) }
         }
         // Exercise trailing literal counts 0..4 and consecutive matches.
         for length in 0...4 {
-            let bytes = [UInt8](repeating:0,count:40) + (0..<length).map{UInt8($0+1)} + [UInt8](repeating:255,count:80) + (0..<length).map{UInt8($0+2)}
+            var bytes = [UInt8](repeating:0,count:40)
+            bytes.append(contentsOf:(0..<length).map{UInt8($0+1)})
+            bytes.append(contentsOf:[UInt8](repeating:255,count:80))
+            bytes.append(contentsOf:(0..<length).map{UInt8($0+2)})
             cases.append(["name":"tail-\(length)", "input":Data(bytes).base64EncodedString(), "compressed":Data(X6hProtocol.compress(bytes)).base64EncodedString()])
         }
         var images: [[String: Any]] = []

@@ -40,3 +40,21 @@ targets:
       path: Tenfold/Tenfold.entitlements
       properties:
         aps-environment: development
+  TenfoldTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/LetterTests.swift
+    dependencies:
+      - target: Tenfold
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Tenfold:
+    build:
+      targets:
+        Tenfold: all
+        TenfoldTests: [test]
+    test:
+      targets: [TenfoldTests]
