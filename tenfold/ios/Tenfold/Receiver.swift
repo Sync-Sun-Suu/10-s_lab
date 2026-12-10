@@ -94,6 +94,9 @@ enum ReceiverKey {
                 pending=nil;try persist()
             }
             try await refreshHistory()
+            // A push can arrive after the printer has slept. Reconnect only to the
+            // printer the user already selected; readiness starts receive() again.
+            printer.reconnectSavedPrinter()
             guard printer.ready else { message="プリンタにつながると、手紙を受け取れます。";return }
             let data=try await request("claim")
             guard let job=try JSONDecoder().decode(Letter?.self,from:data) else { return }

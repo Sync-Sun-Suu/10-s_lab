@@ -29,6 +29,10 @@ final class Printer: NSObject, ObservableObject, CBCentralManagerDelegate, CBPer
             status = central.state == .unauthorized ? "設定でBluetoothを許可してね。" : "Bluetoothをオンにしてね。"
             stop(); return
         }
+        reconnectSavedPrinter()
+    }
+    func reconnectSavedPrinter() {
+        guard central.state == .poweredOn, !ready, continuation == nil, peripheral?.state != .connecting else { return }
         if let id = UserDefaults.standard.string(forKey: "printerID").flatMap(UUID.init(uuidString:)), let saved = central.retrievePeripherals(withIdentifiers: [id]).first { connect(saved) }
     }
     func scan() {

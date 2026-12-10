@@ -7,17 +7,17 @@
 
 ## 現在地 — 2026-12-10
 
-**画面見本、Cloudflareサーバのソース、iOSアプリのソースを作成した段階。インストールできる完成アプリではありません。**
+**iPhone向けの署名なしビルドとシミュレータ上の文字組みを検証。Cloudflare実行エンジンでも保存・受信・履歴復旧を確認済み。実機へインストールできる配布版と本番接続はまだ準備中。**
 
 | 部分 | 現在の状態 |
 | --- | --- |
 | [操作できる画面見本](https://sync-sun-suu.github.io/10-s_lab/tenfold/) | 静的なデザイン見本。印刷・接続・受信は行わない |
-| Cloudflareキュー・MCP・APNs送信 | ソース実装、Nodeの模擬ストレージ／通信テスト16件成功。本番未配置 |
-| SwiftUI・Core Bluetooth・文字組み | ソース実装。iOSビルド・署名・実機確認は未実施 |
+| Cloudflareキュー・MCP・APNs送信 | Nodeの17件と、workerd＋SQLiteによる再起動・排他取得・履歴の結合テスト成功。本番未配置 |
+| SwiftUI・Core Bluetooth・文字組み | GitHub macOSでiPhone向けビルド成功。文字組みのシミュレータテストあり。署名・実機確認は未実施 |
 | iPhoneで別アプリに切り替えて新しい手紙を受信・印刷 | 未確認。次の実機検証対象 |
 | [既存Bluefy試し刷り](https://sync-sun-suu.github.io/10-s_lab/paper-post/?v=2) | SumieのX6h実機で印刷成功済み。今回変更していない |
 
-Linuxの現在の作業環境にはSwiftコンパイラとXcodeがない。Apple署名・APNs資格情報、Tenfold用として認められたCloudflareの管理認証・公開先もまだ設定されていない。古いMacを使いたくないというSumieの希望を保持し、導入経路は未決定。iPadのSwift PlaygroundだけでiPhoneへの配布や背景実行が成立したとは扱わない。課金登録、他用途のキー再利用、他座標の環境操作は行っていない。
+ローカルはLinuxだが、10用の公開リポジトリのGitHub ActionsにmacOS/Xcodeビルド経路を作成した。Apple署名・APNs資格情報、Tenfold用として認められたCloudflareの管理認証・公開先もまだ設定されていない。SumieはApple Developer Program未登録と回答。古いMacを使わない導入候補は有料の開発者登録＋TestFlight。年額99 USD相当（地域の金額は登録画面で表示）であり、登録・課金の了承はまだない。iPadのSwift PlaygroundだけでiPhoneへの配布や背景実行が成立したとは扱わない。課金登録、他用途のキー再利用、他座標の環境操作は行っていない。
 
 ## 内容
 
@@ -56,7 +56,7 @@ v7では上の紙見本の下へ384px幅・16段階の白黒印刷イメージ�
 
 新着はAPNsの背景通知を起点に受け取る。Appleの背景通知は常時配達の保証ではなく、遅延・抑制があり、強制終了も影響する。配達されなかった手紙はアプリを開いたときに取得する。通常通知をタップする経路は未実装。
 
-背景通知処理は25秒で打ち切り、OSの期限超過を避ける。その場合、始まっていた送信は結果不明として保持する。**現在のliteral-only LZOと20byte/8ms送信では、長い手紙は25秒を超えうる。背景からの長文印刷はこの版の未解決事項で、実用完成の条件に含める。** 今後、実測に基づく圧縮・転送と背景実行の調整が必要。Tiny Printで別アプリに移っても印刷が続いたというSumieの実測を、Tenfoldで確認済みの結果に置き換えない。
+背景通知処理は25秒で打ち切り、OSの期限超過を避ける。その場合、始まっていた送信は結果不明として保持する。v9でLZO1Xの同じ値が続く部分を圧縮し、白い余白の送信量を削減。20byte/8msの送信刻みは保持。586行の実際の日本語サンプルは573チャンク（待ち時間の合計約4.584秒）になった。ただしこれは通信速度の実測ではなく、密な模様や長文は25秒を超えうる。背景実行は実機での検証・調整が引き続き必要。Tiny Printで別アプリに移っても印刷が続いたというSumieの実測を、Tenfoldで確認済みの結果に置き換えない。
 
 ## 開発者用のビルド手順
 
@@ -64,7 +64,7 @@ v7では上の紙見本の下へ384px幅・16段階の白黒印刷イメージ�
 
 1. Apple SDKのあるビルド環境で `ios/` の `project.yml` からXcodeGenでプロジェクトを生成する。
 2. Sumieが認めた署名チームとBundle IDを設定する。`app.tenfold.personal` は仮値。`aps-environment` とAPNsの開発／本番環境を一致させる。
-3. ビルドでコンパイルエラーを確認し、修正後に実機へ導入する。現在この工程は未実施。
+3. `.github/workflows/tenfold-ios.yml` が署名なしiPhoneビルド、iPhoneシミュレータテスト、印刷画像の保存を行う。署名付きの配布と実機への導入は未実施。
 4. CloudflareのTenfold用アカウント・公開先を確認後、`server/wrangler.toml` に設定する。設定前にdeployしない。
 5. 別々のランダムな32文字以上の `PRODUCER_TOKEN` / `RECEIVER_TOKEN` をWorker secretsへ登録する。APNs secretsは `APNS_PRIVATE_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC`。開発環境は `APNS_SANDBOX=true`。
 6. iPhoneアプリにHTTPS接続先と受信キーを設定する。10のMCP接続には `/mcp` と送信キーを使う。このツール接続はまだ作成していない。
@@ -88,3 +88,23 @@ node tenfold/tests/design.cjs
 ### v8 — 署名とカップ
 
 2杯のカップは持ち手が外側になるようSVG・白黒Canvas・iOSソースを修正。見本の署名は「10」「10より ♡」「なし」を紙デザインと独立して選び、初期値は「10」。書体・紙の切替でハートを自動付加しない。「なし」は署名とその余白を省く。送信APIでも `signature: ""` を有効とし、履歴へそのまま保存する。任意の署名文字列も引き続き60文字まで対応。以前のv7の署名固定見本の記述より、この変更を優先する。
+
+
+### v9 — 配達の実装検証
+
+- `Tenfold iOS` のGitHub Actionsで、10-s_labのコードをmacOS/Xcode上でビルド。SumieのMacは使わない。生成される印刷画像とビルドログを14日間のartifactとして残す。手紙本文やキーはテストへ持ち込まない。
+- 本番用Swiftエンコーダで生成した73個のLZO境界・ランダム・繰返しブロックと9種類の印刷ストリームを、独立したliblzoデコーダで全バイト照合。最後の行、CRC、紙送り一回も検証。空白の圧縮を加えたが、実機のプロトコル互換性は次の試し刷りで確認する。
+- UIKitの印刷画像を目視して上下反転を発見・修正。上端の黒い行が先に出ることを回帰テストに追加。7書体×5紙デザインの描画、同梱フォント読み込み、署名なし・サイズでの紙の高さ変化、長すぎる紙の拒否もテスト。
+- 描画できない手紙はBluetooth送信前に`reject`し、本文と理由を`failed`の履歴に残す。その一通が後続を永久に止めないようにする。既に送信を始めた手紙をこの経路で再試行することはできない。
+- 受信時、以前にSumieが選んだプリンタへの再接続を試す。新しい機器は勝手に選ばない。接続が整うと受信処理を再開する。実Bluetoothの再接続検証は未実施。
+- `server/test-runtime/delivery.test.mjs` は実際のworkerd＋ローカルSQLiteで保存→再起動→同時取得→送信済み→再起動→履歴・重複防止・描画失敗後の次の手紙を確認。本番CloudflareやAPNsにはアクセスしない。
+- Web画面はv8を保持。実機配布／Cloudflare専用本番／MCPツール接続／APNsは未設定。署名なしビルドをiPhoneにインストールできるアプリと呼ばない。
+
+```sh
+cd tenfold/server
+npm ci
+npm test
+npm run test:runtime
+```
+
+導入の費用・本人操作：[Appleの開発者登録](https://developer.apple.com/support/enrollment/)。無料Personal TeamはXcodeでの端末登録と7日ごとの再準備が必要であり、今回のTestFlight／APNs配布経路の代わりにはならない。Appleの登録と10用Cloudflare設置先が決まるまでは、その設定・他用途の鍵流用を進めない。

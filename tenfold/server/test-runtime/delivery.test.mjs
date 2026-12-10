@@ -46,5 +46,12 @@ test('actual Worker and SQLite queue preserve a letter across restart and do not
     const archive=await (await device('list')).json();
     assert.equal(archive[0].state,'sent');assert.equal(archive[0].signature,'');assert.equal(archive[0].body,draft.body);
     assert.equal(archive[0].claim,undefined);
+    await tool('prepare_letter',{...draft,id:'unrenderable'});
+    await tool('print_letter',{id:'unrenderable'});
+    const rejected=await (await device('claim')).json();
+    assert.equal((await device('reject',{id:rejected.id,claim:rejected.claim,error:'Too long'})).status,200);
+    await tool('prepare_letter',{...draft,id:'after-rejection'});
+    await tool('print_letter',{id:'after-rejection'});
+    assert.equal((await (await device('claim')).json()).id,'after-rejection');
   } finally {await runtime?.dispose();await rm(disk,{recursive:true,force:true});}
 });
