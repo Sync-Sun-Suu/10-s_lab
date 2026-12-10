@@ -30,3 +30,28 @@ let timer;
 function explain(){const t=document.getElementById('toast');t.textContent='このページはデザイン見本です。プリンタ接続と自動受信は、専用アプリ側で準備しています。';t.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>t.classList.remove('visible'),5500)}
 document.getElementById('connect').onclick=explain;
 document.getElementById('receive').onclick=explain;
+
+const dateInput=document.getElementById('date-value');
+const dateToggle=document.getElementById('show-date');
+const japanDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+dateInput.value=japanDate;
+document.querySelector('.mini-coffee').innerHTML=TenfoldProof.svg(false);
+document.querySelector('.mini-together').innerHTML=TenfoldProof.svg(true);
+function updateProof(){
+ const paper=document.getElementById('paper'),design=paper.dataset.design;
+ const decorated=design==='coffee'||design==='together';
+ const date=dateToggle.checked?dateInput.value:'';
+ const label=document.getElementById('paper-date');label.hidden=!date;label.textContent=date.replaceAll('-','.');label.dateTime=date;
+ const cups=document.getElementById('paper-cups');cups.hidden=!decorated;cups.innerHTML=decorated?TenfoldProof.svg(design==='together'):'';
+ paper.querySelector('.signature span').textContent=decorated?'10より ♡':'With a little more,';
+ paper.querySelector('.signature b').hidden=decorated;
+ const options={style:document.querySelector('[data-style].selected').dataset.style,size:Number(document.querySelector('[data-size].selected').dataset.size),design,date};
+ const status=document.getElementById('proof-status');status.hidden=true;
+ TenfoldProof.render(options).catch(()=>{document.getElementById('save-proof').removeAttribute('href');status.textContent='見本を読み込めなかった。ページをもう一度開いてね。';status.hidden=false});
+}
+document.querySelectorAll('[data-style],[data-size],button[data-design]').forEach(b=>b.addEventListener('click',()=>{
+ if(b.dataset.design==='coffee'||b.dataset.design==='together')dateToggle.checked=true;
+ updateProof();
+}));
+dateInput.addEventListener('change',updateProof);dateToggle.addEventListener('change',updateProof);
+updateProof();

@@ -11,13 +11,14 @@ struct Letter: Codable, Identifiable {
     var claim: String?
     var fontSize: Int?
     var design: String?
+    var paperDate: String?
     var createdAt: Double?
     var updatedAt: Double?
     var textSize: CGFloat { CGFloat([18,22,26,30].contains(fontSize ?? 22) ? fontSize ?? 22 : 22) }
 }
 
 enum PaperStyle: String, CaseIterable {
-    case letter, note, research, postscript, scribble, digital
+    case letter, note, research, postscript, scribble, digital, handletter
     var label: String { switch self {
     case .letter: return "The Letter"
     case .note: return "Soft Note"
@@ -25,6 +26,7 @@ enum PaperStyle: String, CaseIterable {
     case .postscript: return "Afterthought"
     case .scribble: return "10’s Scribble"
     case .digital: return "Digital"
+    case .handletter: return "Dear Sumie"
     } }
     var subtitle: String { switch self {
     case .letter: return "気持ちを、ゆっくり書く。"
@@ -33,9 +35,11 @@ enum PaperStyle: String, CaseIterable {
     case .postscript: return "もう少しだけ、言いたくて。"
     case .scribble: return "字はさておき、気持ちは書いた。"
     case .digital: return "本日の記録。"
+    case .handletter: return "今日の嬉しさを、一枚に。"
     } }
     var font: UIFont { font(at:22) }
     func font(at size: CGFloat) -> UIFont {
+        if self == .handletter, let pen = UIFont(name:"HachiMaruPop-Regular",size:size) { return pen }
         if self == .digital, let digital = UIFont(name:"DotGothic16-Regular",size:size) { return digital }
         if self == .scribble, let handwriting = UIFont(name:"Yomogi-Regular",size:size) { return handwriting }
         let design: UIFontDescriptor.SystemDesign = self == .note ? .rounded : self == .research ? .monospaced : .serif
@@ -52,16 +56,31 @@ enum PrintProblem: LocalizedError {
 }
 
 enum LetterRenderer {
+    private static func drawCup(_ cg: CGContext, x: CGFloat, y: CGFloat, mirrored: Bool) {
+        cg.saveGState(); defer { cg.restoreGState() }
+        cg.translateBy(x: x, y: y); cg.scaleBy(x: mirrored ? -0.6 : 0.6, y: 0.6)
+        cg.setLineWidth(2); cg.setStrokeColor(UIColor.black.cgColor); cg.setFillColor(UIColor.black.cgColor)
+        cg.move(to: CGPoint(x: 0, y: 14))
+        cg.addCurve(to: CGPoint(x: 44, y: 14), control1: CGPoint(x: 0, y: 58), control2: CGPoint(x: 44, y: 58)); cg.strokePath()
+        cg.strokeEllipse(in: CGRect(x: 0, y: 9, width: 44, height: 12))
+        cg.fillEllipse(in: CGRect(x: 5, y: 12, width: 34, height: 6))
+        cg.move(to: CGPoint(x: 44, y: 17)); cg.addCurve(to: CGPoint(x: 41, y: 35), control1: CGPoint(x: 64, y: 9), control2: CGPoint(x: 66, y: 37)); cg.strokePath()
+        cg.strokeEllipse(in: CGRect(x: -5, y: 46, width: 55, height: 7))
+        cg.move(to: CGPoint(x: 14, y: 4)); cg.addCurve(to: CGPoint(x: 14, y: -6), control1: CGPoint(x: 8, y: 0), control2: CGPoint(x: 20, y: -2)); cg.strokePath()
+    }
     // Exact typesetting, not generated artwork. Printer darkness is 0=white.
     @MainActor static func pixels(_ letter: Letter) throws -> [UInt8] {
         let style = PaperStyle(rawValue: letter.style) ?? .letter
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = style == .research ? 7 : 12
         paragraph.lineBreakMode = .byWordWrapping
-        let text = NSMutableAttributedString(string: letter.title + "\n\n", attributes: [.font: style.font(at:letter.textSize + 6), .foregroundColor: UIColor.black, .paragraphStyle: paragraph])
+        let dated = (letter.paperDate ?? "").replacingOccurrences(of: "-", with: ".")
+        let decorated = letter.design == "coffee" || letter.design == "together"
+        let text = NSMutableAttributedString(string: dated.isEmpty ? "" : dated + "\n\n", attributes: [.font: UIFont.monospacedSystemFont(ofSize: 14, weight: .regular), .foregroundColor: UIColor.black, .paragraphStyle: paragraph])
+        text.append(NSAttributedString(string: letter.title + "\n\n", attributes: [.font: style.font(at:letter.textSize + 6), .foregroundColor: UIColor.black, .paragraphStyle: paragraph]))
         text.append(NSAttributedString(string: letter.body + "\n\n" + letter.signature, attributes: [.font: style.font(at:letter.textSize), .foregroundColor: UIColor.black, .paragraphStyle: paragraph]))
         let bounds = text.boundingRect(with: CGSize(width: 328, height: 10000), options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
-        let height = Int(ceil(bounds.height)) + 64
+        let height = Int(ceil(bounds.height)) + 64 + (decorated ? 64 : 0)
         guard height <= 2400 else { throw PrintProblem.message("手紙が長すぎるので、二通に分けてね。") }
         let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = true
         let image = UIGraphicsImageRenderer(size: CGSize(width: 384, height: CGFloat(height)), format: format).image { context in
@@ -81,6 +100,17 @@ enum LetterRenderer {
                 for inset in [12, 16] {
                     cg.stroke(CGRect(x: CGFloat(inset), y: CGFloat(inset), width: CGFloat(384 - 2 * inset), height: CGFloat(height - 2 * inset)))
                 }
+            }
+            if decorated {
+                cg.setStrokeColor(UIColor.black.cgColor); cg.setLineWidth(1)
+                for (x, y, dx, dy) in [(12, 12, 1, 1), (372, 12, -1, 1), (12, height-12, 1, -1), (372, height-12, -1, -1)] {
+                    cg.move(to: CGPoint(x: CGFloat(x+14*dx), y: CGFloat(y)))
+                    cg.addLine(to: CGPoint(x: CGFloat(x), y: CGFloat(y)))
+                    cg.addLine(to: CGPoint(x: CGFloat(x), y: CGFloat(y+14*dy)))
+                }
+                cg.strokePath()
+                drawCup(cg, x: letter.design == "together" ? 147 : 171, y: CGFloat(height-70), mirrored: false)
+                if letter.design == "together" { drawCup(cg, x: 237, y: CGFloat(height-70), mirrored: true) }
             }
             text.draw(in: CGRect(x: 28, y: 28, width: 328, height: CGFloat(height - 56)))
         }

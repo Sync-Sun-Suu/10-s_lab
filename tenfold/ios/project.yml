@@ -12,17 +12,19 @@ targets:
     platform: iOS
     sources:
       - path: Tenfold
+      - path: ../fonts/handletter/HachiMaruPop-Regular.ttf
+        buildPhase: resources
       - path: ../fonts/digital/DotGothic16-Regular.ttf
         buildPhase: resources
       - path: ../fonts/Yomogi-Regular.ttf
         buildPhase: resources
-      - path: ../fonts/OFL.txt
+      - path: ../fonts/Native-Font-Licenses.txt
         buildPhase: resources
     info:
       path: Tenfold/Info.plist
       properties:
         CFBundleDisplayName: Tenfold
-        UIAppFonts: [Yomogi-Regular.ttf, DotGothic16-Regular.ttf]
+        UIAppFonts: [Yomogi-Regular.ttf, DotGothic16-Regular.ttf, HachiMaruPop-Regular.ttf]
         UILaunchScreen: {}
         NSBluetoothAlwaysUsageDescription: Tenfoldが手紙をプリンタへ届けるためにBluetoothを使います。
         UIBackgroundModes: [bluetooth-central, remote-notification]

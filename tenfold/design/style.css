@@ -44,3 +44,19 @@
 .mini-grid{background-size:8px 8px}.mini-frame{outline:1px solid #7b8176;outline-offset:-4px}
 .paper[data-design="frame"]:before{content:'';position:absolute;inset:10px;border:3px double #929a88;pointer-events:none}
 .design-picker #preview-design{justify-content:center;font-size:22px;padding:0;border-color:transparent}
+
+/* Printable proof and dated coffee stationery; retain the v6 page. */
+@font-face{font-family:TenfoldLettering;src:url('../fonts/handletter/HachiMaruPop-Regular.woff2') format('woff2');font-display:swap}
+.style-card[data-style="handletter"],.paper.handletter{--jp-face:TenfoldLettering}
+.face-handletter,.paper.handletter h2,.paper.handletter .signature span,.paper.handletter .signature b{font-family:TenfoldLettering,serif;font-style:normal;font-weight:400}
+.paper.handletter h2{font-size:var(--paper-title,35px);line-height:1.35;overflow-wrap:break-word}
+.paper.handletter .letter-body{font-family:var(--jp-face),serif!important;font-size:var(--paper-body,14px)}
+.paper-date{display:block;text-align:center;font:10px/1.6 'Courier New',monospace;letter-spacing:2px;margin:20px 0 0}
+.paper-date[hidden],.paper-cups[hidden]{display:none}
+.paper-cups{text-align:center;margin:22px 0 18px}.paper-cups svg{width:86px;height:48px;color:var(--ink)}
+.paper[data-design="coffee"]:before,.paper[data-design="together"]:before{content:'';position:absolute;inset:11px;pointer-events:none;background:linear-gradient(currentColor,currentColor) top left/14px 1px no-repeat,linear-gradient(currentColor,currentColor) top left/1px 14px no-repeat,linear-gradient(currentColor,currentColor) top right/14px 1px no-repeat,linear-gradient(currentColor,currentColor) top right/1px 14px no-repeat,linear-gradient(currentColor,currentColor) bottom left/14px 1px no-repeat,linear-gradient(currentColor,currentColor) bottom left/1px 14px no-repeat,linear-gradient(currentColor,currentColor) bottom right/14px 1px no-repeat,linear-gradient(currentColor,currentColor) bottom right/1px 14px no-repeat}
+.design-picker>div{grid-template-columns:repeat(3,1fr)}
+.mini-paper svg{width:27px;height:27px}.mini-coffee,.mini-together{outline:1px solid #a6ac9b;outline-offset:-4px}
+.date-picker{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11px;margin:-10px 0 28px}.date-picker label{display:flex;align-items:center;gap:5px}.date-picker input[type="checkbox"]{accent-color:var(--ink);width:16px;height:16px}.date-picker input[type="date"]{max-width:165px;min-height:36px;border:1px solid var(--line);background:transparent;color:var(--ink);font:12px 'Courier New',monospace;padding:6px}
+.print-proof{margin:35px 4px 25px}.print-proof canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);margin-top:18px;image-rendering:auto}.print-proof>a{display:block;text-align:right;font-size:11px;margin-top:12px;text-decoration:underline;text-underline-offset:4px}.print-proof>a:not([href]){visibility:hidden}#proof-status{font-size:11px;color:var(--muted)}
+.paper:is([data-design="coffee"],[data-design="together"]) .signature{justify-content:flex-end}

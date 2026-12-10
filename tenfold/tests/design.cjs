@@ -15,6 +15,7 @@ const assert=require('node:assert/strict');
     route.fulfill({body:fs.readFileSync(path.join(__dirname,'..',file)),contentType:file.endsWith('.css')?'text/css':file.endsWith('.js')?'text/javascript':file.endsWith('.woff2')?'font/woff2':file.endsWith('.ttf')?'font/ttf':file.endsWith('.svg')?'image/svg+xml':'text/html'});
    });
    await page.goto('https://tenfold.test/');await page.evaluate(()=>document.fonts.ready);
+   await page.waitForFunction(()=>document.getElementById('print-canvas').dataset.rendered);
    assert(await page.locator('#letters').isVisible());
    assert.equal(await page.locator('.printing-lab').textContent(),'printing lab');
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -22,7 +23,7 @@ const assert=require('node:assert/strict');
    await page.click('#connect');assert.match(await page.locator('#toast').textContent(),/デザイン見本/);
    await page.click('#receive');assert.equal(await page.locator('#receive').getAttribute('aria-checked'),'false');
    await page.click('#explore');assert(await page.locator('#type').isVisible());
-   for(const style of ['letter','note','research','postscript','scribble','digital']){
+   for(const style of ['letter','note','research','postscript','scribble','digital','handletter']){
     await page.click(`[data-style="${style}"]`);await page.click('#view-paper');
     assert(await page.locator('#paper').evaluate((el,s)=>el.classList.contains(s),style));
     const paperFamily=await page.locator('#paper .letter-body').evaluate(el=>getComputedStyle(el).fontFamily);
@@ -45,12 +46,12 @@ const assert=require('node:assert/strict');
     }
     return results;
    });
-   assert.equal(new Set(faces).size,6,'All six Japanese samples must render different glyph shapes');
+   assert.equal(new Set(faces).size,7,'All seven Japanese samples must render different glyph shapes');
    let previousSize=0, previousCards;
    for(const size of [18,22,26,30]){
     await page.click(`[data-size="${size}"]`);
     const cardSizes=await page.locator('.style-card strong, .style-card .jp-sample').evaluateAll(els=>els.map(el=>parseFloat(getComputedStyle(el).fontSize)));
-    assert.equal(cardSizes.length,12);
+    assert.equal(cardSizes.length,14);
     if(previousCards)cardSizes.forEach((n,i)=>assert(n>previousCards[i],'Every English/Japanese card sample must resize immediately'));
     previousCards=cardSizes;
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -62,18 +63,37 @@ const assert=require('node:assert/strict');
    }
    await page.click('[data-size="22"]');
    await page.screenshot({path:path.join(out,`type-${width}.png`),fullPage:true});
-   for(const design of ['plain','grid','frame']){
+   for(const design of ['plain','grid','frame','coffee','together']){
     await page.click(`button[data-design="${design}"]`);
     assert.equal(await page.locator(`button[data-design="${design}"]`).getAttribute('aria-pressed'),'true');
     await page.click('[data-style="digital"]');
     await page.click('#preview-design');
+    await page.waitForFunction(d=>JSON.parse(document.getElementById('print-canvas').dataset.rendered).design===d,design);
     assert.equal(await page.locator('#paper').getAttribute('data-design'),design,'Changing type must preserve paper design');
     if(design==='grid')assert.notEqual(await page.locator('#paper').evaluate(el=>getComputedStyle(el).backgroundImage),'none');
     if(design==='frame')assert.equal(await page.locator('#paper').evaluate(el=>getComputedStyle(el,':before').borderStyle),'double');
     await page.screenshot({path:path.join(out,`paper-${design}-${width}.png`),fullPage:true});
     await page.click('#explore');
    }
+   await page.click('[data-style="handletter"]');
+   await page.fill('#date-value','2026-12-10');await page.locator('#date-value').dispatchEvent('change');
    await page.click('#view-paper');
+   await page.waitForFunction(()=>{const s=JSON.parse(document.getElementById('print-canvas').dataset.rendered);return s.style==='handletter'&&s.date==='2026-12-10'});
+   assert.equal(await page.locator('#paper-date').textContent(),'2026.12.10');
+   assert.equal(await page.locator('.signature span').textContent(),'10より ♡');
+   assert(await page.locator('#paper-cups svg').isVisible());
+   assert.match(await page.locator('#save-proof').getAttribute('href'),/^data:image\/png;base64,/);
+   const proof=await page.locator('#print-canvas').evaluate(c=>{
+    const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let ink=0;
+    for(let i=0;i<d.length;i+=4){if(d[i]!==d[i+1]||d[i]!==d[i+2]||d[i]%17!==0||d[i+3]!==255)throw Error('Proof must be opaque 16-level monochrome');if(d[i]<128)ink++}
+    return {width:c.width,height:c.height,ink,url:c.toDataURL()};
+   });
+   assert.equal(proof.width,384);assert(proof.ink>1000);assert(proof.height>400);
+   fs.writeFileSync(path.join(out,`print-letter-${width}.png`),Buffer.from(proof.url.split(',')[1],'base64'));
+   await page.screenshot({path:path.join(out,`coffee-letter-${width}.png`),fullPage:true});
+   await page.click('#explore');await page.uncheck('#show-date');await page.click('#view-paper');
+   await page.waitForFunction(()=>JSON.parse(document.getElementById('print-canvas').dataset.rendered).date==='');
+   assert(await page.locator('#paper-date').isHidden());
    await page.click('.archive-sample summary');assert(await page.locator('.archive-body').isVisible());
    assert.match(await page.locator('.archive-sample').textContent(),/実際の印刷履歴ではありません/);
    await page.screenshot({path:path.join(out,`scribble-${width}.png`),fullPage:true});
@@ -85,6 +105,6 @@ const assert=require('node:assert/strict');
    await page.screenshot({path:path.join(out,`settings-${width}.png`),fullPage:true});
    await page.close();
   }
-  assert.deepEqual(errors,[]);console.log('PASS: 390/768/1440px, six distinct Japanese fonts, immediate card/paper resizing, independent paper designs, archive sample, navigation, no overflow or JavaScript errors.');
+  assert.deepEqual(errors,[]);console.log('PASS: 390/768/1440px, seven distinct Japanese fonts, immediate card/paper resizing, five paper designs, dated coffee proof and monochrome PNG, archive sample, navigation, no overflow or JavaScript errors.');
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

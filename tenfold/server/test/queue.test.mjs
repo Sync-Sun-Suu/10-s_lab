@@ -31,3 +31,12 @@ test('digital type and paper design persist through delivery and archive; legacy
  for(const design of ['unknown',null,123])assert.throws(()=>q('prepare',{...letter,id:'invalid',design}),/paper design/);
  assert.equal(transition({jobs:[{...letter,state:'sent'}]},'list',{},1000).result[0].design,'plain');
 });
+
+test('dated coffee stationery survives delivery; invalid calendar dates are rejected',()=>{
+ const q=session();q('prepare',{...letter,style:'handletter',design:'together',paperDate:'2026-12-10'});q('print',{id:letter.id});
+ const job=q('claim',{claim:'C'});assert.equal(job.paperDate,'2026-12-10');assert.equal(job.design,'together');assert.equal(job.style,'handletter');
+ q('begin',{id:letter.id,claim:'C'});q('finish',{id:letter.id,claim:'C',result:'sent'});assert.equal(q('list')[0].paperDate,'2026-12-10');
+ assert.throws(()=>q('prepare',{...letter,style:'handletter',design:'together',paperDate:'2026-12-11'}),/another/);
+ for(const paperDate of ['2026-02-30','2026-13-10','invalid',null,10])assert.throws(()=>q('prepare',{...letter,id:'bad',paperDate}),/paper date/);
+ assert.equal(transition({jobs:[{...letter,state:'sent'}]},'list',{},1000).result[0].paperDate,'');
+});
