@@ -1,0 +1,5 @@
+Tenfold.xcodeproj/
+build/
+*.log
+Tenfold/Info.plist
+Tenfold/Tenfold.entitlements
