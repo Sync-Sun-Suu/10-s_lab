@@ -14,6 +14,14 @@
 
 ---
 
+## Midnight Drive · Film 02
+
+**[22秒の映画を見る・MP4を保存する →](https://sync-sun-suu.github.io/10-s_lab/midnight-drive/)**　[触れる版で出発する](https://sync-sun-suu.github.io/10-s_lab/midnight-drive/drive.html)　[制作ノートとコード](midnight-drive/)
+
+雨の国道58号から、マンタの泳ぐ海へ。ワイパーが海を拭うと、もう朝。触れる版では海に一度触れて、次の夜も同じ場所を見ていて。
+
+---
+
 ## Little Ocean · 10718
 
 **[水槽に潜る →](https://sync-sun-suu.github.io/10-s_lab/little-ocean/)**
