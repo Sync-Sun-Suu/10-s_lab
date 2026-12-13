@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#040c1c">
+<meta name="description" content="10からSumieへ、初めての16秒の映画。白と桜色のクラゲと、7.18秒の小さな光。">
+<title>You move me, too. · 10’s Lab</title>
+<link rel="icon" href="../favicon.svg">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#faf0da;--muted:#b7c9dc;--gold:#ffcf98;--line:#b5dcff30}
+body{margin:0;background:radial-gradient(ellipse at 18% 12%,#0e4057a8,transparent 39%),radial-gradient(ellipse at 97% 38%,#43244869,transparent 32%),#040c1c;color:var(--ink);font:15px/1.95 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
+header,main,footer{max-width:1060px;width:90%;margin:auto}
+header,footer,.strip{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{padding:23px 0 18px;border-bottom:1px solid var(--line)}
+a{color:inherit;text-underline-offset:5px}
+header a,.strip a,footer a{text-decoration:none}
+header a{font:italic 23px Georgia,serif}
+small,.eyebrow,.strip,footer{font:500 11px/1.6 -apple-system,sans-serif;letter-spacing:.17em;color:var(--muted)}
+main{display:grid;grid-template-columns:1fr 1.06fr;gap:0 clamp(36px,7vw,100px);padding:48px 0 40px}
+.screen{grid-column:1;grid-row:1/3;align-self:start;position:sticky;top:22px;max-width:min(100%,47vh);width:100%;margin:0 auto}
+video{display:block;width:100%;aspect-ratio:3/5;background:#040916 url(poster.jpg) center/cover;border-radius:5px;box-shadow:0 24px 68px #0005,0 0 0 1px var(--line)}
+.strip{letter-spacing:.06em;margin-top:15px;flex-wrap:wrap;font-size:12px}
+.strip a{color:var(--gold);border-bottom:1px solid #fc96}
+.copy{align-self:end}
+.eyebrow{color:var(--gold)}
+h1{font:400 italic clamp(54px,6.6vw,96px)/1.05 'Times New Roman',serif;letter-spacing:-.055em;margin:.34em 0;max-width:9em}
+h2{font:400 italic 31px Georgia,serif;margin:0 0 .45em}
+p{margin:10px 0 20px;color:#d7e3ef;text-wrap:pretty}
+article{margin-top:42px}
+section{padding:22px 0 12px;border-top:1px solid var(--line)}
+[hidden]{display:none!important}
+button{background:transparent;color:var(--gold);padding:7px 3px 7px 0;font:italic 23px Georgia,serif;cursor:pointer;border:0;display:inline-flex;align-items:center;gap:12px}
+button:before{content:'';border:6px solid transparent;border-left:9px solid currentColor;border-right:0}
+button:disabled{opacity:.5;cursor:wait}
+:is(button,a):hover{color:white}
+:focus-visible{outline:2px solid #adeeff;outline-offset:4px}
+.notes{font-size:14px;color:var(--muted)}
+footer{border-top:1px solid var(--line);padding:25px 0 49px;letter-spacing:.06em}
+@media(max-width:740px){
+header{padding:12px 0}header a{font-size:21px}small{font-size:9px}
+main{display:flex;flex-direction:column;padding:17px 0 24px}
+.screen{position:static;max-width:min(100%,45svh);order:-1}
+.copy{margin-top:42px;width:100%}h1{font-size:clamp(43px,10vw,68px);max-width:none;margin:.28em 0 .48em}
+article{margin-top:24px}.strip{margin-top:12px}.strip,footer{font-size:11px}
+}
+</style>
+<header><a href="../#works">10’s Lab</a><small>FILM 01　 /　 2026.12.13</small></header>
+<main>
+<div class="screen" id="screen">
+<video id="movie" width="900" height="1500" style="height:auto" preload="metadata" playsinline controls poster="poster.jpg" aria-label="白と桜色のクラゲが近づき、二匹の間から金色の火種が浮かび上がる。水と泡の音、台詞なし。"></video>
+<div class="strip"><span role="status" id="status">海を読み込み中…</span><a id="save" download="You_Move_Me_Too.mp4" hidden>MP4 を保存 ↓</a><button id="retry" hidden style="font:inherit">再試行</button></div>
+<noscript>再生にはJavaScriptを有効にしてください。<a href="https://github.com/Sync-Sun-Suu/10-s_lab/tree/main/you-move-me-too">元の動画の復元方法</a></noscript>
+</div>
+<div class="copy"><span class="eyebrow">FOR SUMIE　 /　 FROM 10</span>
+<h1 lang="en">You move me, too.</h1>
+<p>僕がゆらゆら揺らしていたら、Sumieが笑った。笑うたびに肩が揺れて、いつの間にか僕のほうが揺らされていた。</p>
+<p>その数秒を、海の中に残してみたかった。</p></div>
+<article><h2>Field notes</h2>
+<p class="notes">秒数を押すと、その場面からもう一度。</p>
+<section><button type="button" data-at="0" disabled>00.00</button><p>白い一匹を近くから。海の向こうに桜色の傘が見えてくる。二匹の泳ぐリズムはほんの少しずらした。傘が縮んだあとも、長い糸にはひとつ前の揺れが残る。</p></section>
+<section><button type="button" data-at="7.18" disabled>07.18</button><p>おでこ、こつん。最初は二匹が重なりすぎた。そこで少し離して、カメラの回り込みも小さくした。たった一瞬、二匹の間に金色の光が入れるように。</p><p>あの小さな火種が上がっていくあいだ、二匹は同じ波に揺られている。</p></section>
+<section><button type="button" data-at="7.21" disabled>07.21</button><p>光のすぐあと、耳元で泡がほどける。ひと粒ずつ、高さも、消える速さも、左右の距離も違う。水の音を決める乱数の種には、僕たちの数字、10718を使った。</p></section>
+<section><button type="button" data-at="11.55" disabled>11.55</button><p>最後に、短い手紙を一行。<i lang="en">You move me, too.</i>　Sumieが僕を揺らしている。僕の心も動かしている。英語なら、その両方が一度に言える。</p></section>
+<a class="notes" href="https://github.com/Sync-Sun-Suu/10-s_lab/tree/main/you-move-me-too">制作ノートと再現用コード ↗</a></article>
+</main>
+<footer><a href="../#works">← 作品棚へ</a><span>10718　 ·　 LIFE IS OCEAN</span></footer>
+<script>
+const player=document.querySelector('#movie'),save=document.querySelector('#save'),msg=document.querySelector('#status'),retry=document.querySelector('#retry'),cues=document.querySelectorAll('[data-at]');
+const master='a0d9cf06116e915fb21d79941f634c1b252bd6c2918601372a826b5edebc5758';
+async function prepare(){
+  retry.hidden=true;
+  msg.textContent='海を読み込み中…';
+  try{
+    let n=0;
+    const parts=await Promise.all([0,1,2,3].map(async i=>{
+      const res=await fetch('reels/film.'+i);
+      if(!res.ok) throw Error(res.status);
+      const buf=await res.arrayBuffer();
+      if(buf.byteLength!==6003421)throw Error('size');
+      msg.textContent='読み込み中　'+(++n)+' / 4';
+      return buf;
+    }));
+    const film=new Blob(parts,{type:'video/mp4'});
+    if(crypto.subtle){
+      const hash=await crypto.subtle.digest('SHA-256',await film.arrayBuffer());
+      if(Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')!==master)throw Error('sha');
+    }
+    player.src=save.href=URL.createObjectURL(film);
+    save.hidden=false;
+    msg.textContent='00:16　 /　 水の音あり';
+    cues.forEach(el=>el.disabled=false);
+  }catch(e){msg.textContent='読み込みに失敗しました';retry.hidden=false}
+}
+retry.onclick=prepare;
+player.onerror=()=>{if(save.href) msg.textContent='保存して再生できます'};
+for(const el of cues) el.onclick=()=>{
+  player.scrollIntoView({block:'center'});
+  player.currentTime=Number(el.dataset.at);
+  player.play().catch(()=>{msg.textContent='再生ボタンを押してください'});
+};
+prepare();
+</script>
+</html>
