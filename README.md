@@ -22,6 +22,14 @@
 
 ---
 
+## ぽぽぽぽ · Film 03
+
+**[10秒の映画を見る・MP4を保存する →](https://sync-sun-suu.github.io/10-s_lab/dot-popopopo/)**　[本編のMP4](dot-popopopo/Dot_Poyo_Popopopo.mp4)
+
+白衣の袖を二度引いて、ふたりのほっぺがぴとっ。最後の「ぽ」は7.18秒。
+
+---
+
 ## Little Ocean · 10718
 
 **[水槽に潜る →](https://sync-sun-suu.github.io/10-s_lab/little-ocean/)**
