@@ -1,9 +1,17 @@
 const cloudEnabled=!!document.querySelector('meta[name="sarv-cloud"]');
-let cloudEtag='none',cloudConflict=false,cloudRestorePending=false,cloudSaving=Promise.resolve(),cloudLocal=Promise.resolve();
+let cloudEtag='none',cloudConflict=false,cloudSaving=Promise.resolve(true),cloudLocal=Promise.resolve();
 const cloudMedia=new Map();
-const cloudPendingKey='sarv-cloud-pending-v1';
+// A live tab may only write or clear its own journal. Never claim another tab's copy.
+const cloudPrefix='sarv-cloud-pending-v2:';
+const cloudPendingKey=cloudEnabled?cloudPrefix+crypto.randomUUID():'';
+let cloudLastLocal=0,cloudLocalTimer,cloudRetryTimer,cloudFailures=0,cloudQueued=0;
+let cloudCopies=[],cloudStorageError=false;
 async function cloudRequest(path,options={}){
- const response=await fetch(path,{...options,credentials:'same-origin',cache:'no-store'});
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),path.startsWith('/api/assets/')?240000:60000);
+ let response;
+ try{response=await fetch(path,{...options,signal:controller.signal,credentials:'same-origin',cache:'no-store'})}
+ finally{clearTimeout(timeout)}
  if(!response.ok){let msg='Could not save online. Keep this page open and download a copy.';try{msg=(await response.json()).error||msg}catch{}const error=Error(msg);error.status=response.status;throw error}
  return response;
 }
@@ -38,10 +46,62 @@ async function cloudUnpack(value){
  if(value&&typeof value==='object'){const out={};for(const [k,v] of Object.entries(value))out[k]=await cloudUnpack(v);return out}
  return value;
 }
-function cloudKeepLocal(snapshot,base){
- cloudLocal=cloudLocal.catch(()=>{}).then(async()=>{if(!database)database=await openDatabase();await putDraft({draftId:cloudPendingKey,state:snapshot,base})});return cloudLocal;
+function cloudJournal(snapshot,at,base){
+ cloudLocal=cloudLocal.then(async()=>{
+  if(at<=savedRevision||at<cloudLastLocal)return;
+  if(!database)database=await openDatabase();
+  await putDraft({draftId:cloudPendingKey,state:snapshot,base,at});
+  cloudLastLocal=at;cloudStorageError=false;
+ }).catch(()=>{cloudStorageError=true;cloudStatus('Device backup failed. Keep this tab open and download your studio data.',true)});
+ return cloudLocal;
 }
-async function cloudClearLocal(){await cloudLocal.catch(()=>{});if(!database)return;await new Promise((resolve,reject)=>{const tx=database.transaction('drafts','readwrite');tx.objectStore('drafts').delete(cloudPendingKey);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+function cloudChanged(){
+ clearTimeout(cloudRetryTimer);cloudFailures=0;
+ clearTimeout(cloudLocalTimer);
+ cloudLocalTimer=setTimeout(()=>{
+  if(dirty)cloudJournal(structuredClone(d),revision,cloudEtag);
+ },250);
+ cloudStatus(cloudConflict?'Another copy changed online. Download this copy before reloading.':'Saving online…',cloudConflict);
+}
+function cloudClearLocal(at){
+ cloudLocal=cloudLocal.then(async()=>{
+  if(!database||at!==revision||at<cloudLastLocal)return;
+  await new Promise((resolve,reject)=>{
+   const tx=database.transaction('drafts','readwrite');
+   tx.objectStore('drafts').delete(cloudPendingKey);
+   tx.oncomplete=resolve;tx.onerror=tx.onabort=()=>reject(tx.error);
+  });
+ }).catch(()=>{cloudStorageError=true});
+ return cloudLocal;
+}
+async function cloudFindCopies(){
+ if(!database)database=await openDatabase();
+ const keys=await new Promise((resolve,reject)=>{
+  const req=database.transaction('drafts','readonly').objectStore('drafts').getAllKeys();
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+ return keys.filter(k=>typeof k==='string'&&k!==cloudPendingKey&&
+  (k=== 'sarv-cloud-pending-v1'||k.startsWith(cloudPrefix)||k.startsWith('sarv-conflict-')));
+}
+function cloudDownloadCurrent(){
+ downloadData(new Blob([studioTransferText(d)],{type:'application/json'}),'Sarvs-Birthday-Unsaved-'+Date.now()+'.json');
+}
+async function cloudDownloadCopy(key){
+ const copy=await getDraft(key);
+ if(!copy?.state)throw Error('This local copy is no longer available. Check the latest online version.');
+ downloadData(new Blob([studioTransferText(copy.state)],{type:'application/json'}),'Sarvs-Birthday-Copy-'+(Number(copy.state.updatedAt)||Date.now())+'.json');
+}
+function cloudListCopies(parent){
+ if(!cloudCopies.length&&!cloudStorageError)return;
+ const box=document.createElement('section'),note=document.createElement('p');
+ note.textContent=cloudCopies.length?'Showing the online version. Other local drafts may contain unsaved edits. Download them before making changes. Compare copies before using Load studio data; it replaces the whole draft.':'Local backup unavailable. Keep a downloaded copy before leaving.';
+ box.append(note);
+ cloudCopies.forEach((key,i)=>{
+  const button=el('button','Download local copy '+(i+1));
+  button.type='button';button.onclick=()=>cloudDownloadCopy(key).catch(e=>tell(e.message));box.append(button);
+ });
+ box.id='cloudCopies';parent.after(box);
+}
 async function cloudBoot(){
  await cloudLogin();
  const gift=location.pathname==='/gift';
@@ -49,27 +109,51 @@ async function cloudBoot(){
  if(remote.state)Object.assign(d,normalize(await cloudUnpack(remote.state)));
  d.gift=gift;d.draftId='sarv-cloud-v1';
  if(!gift){
-  try{database=await openDatabase();const pending=await getDraft(cloudPendingKey);if(pending?.state){Object.assign(d,normalize(pending.state),{gift:false,draftId:'sarv-cloud-v1'});cloudConflict=pending.base!==cloudEtag;cloudEtag=pending.base;cloudRestorePending=true}}catch{}
-  cloudStatus(cloudConflict?'This device has an unsaved copy. Download it before opening the online version.':remote.state?'Saved online':'Ready · your changes save online',cloudConflict);
+  try{cloudCopies=await cloudFindCopies()}catch{cloudStorageError=true}
+  cloudStatus(cloudCopies.length?'Online version open. Check other local drafts in Studio.':remote.state?'Saved online':'Ready · your changes save online');
  }
 }
 function cloudFlush(){
- clearTimeout(saveTimer);if(d.gift||!dirty)return cloudSaving;
- const at=revision,snapshot=JSON.parse(JSON.stringify(d));
+ clearTimeout(saveTimer);clearTimeout(cloudLocalTimer);clearTimeout(cloudRetryTimer);
+ if(d.gift||!dirty)return Promise.resolve(true);
+ const at=revision;
+ if(cloudQueued===at)return cloudSaving;
+ cloudQueued=at;
+ // The local copy must not wait for a slow media upload in a previous save.
+ const snapshot=structuredClone(d);
+ const local=cloudJournal(snapshot,at,cloudEtag);
  cloudSaving=cloudSaving.catch(()=>false).then(async()=>{
-  if(at<=savedRevision)return true;
+  if(at<=savedRevision)return !dirty;
+  await local;
+  if(cloudConflict){cloudStatus('Another copy changed online. Download this copy before reloading.',true);return false}
+  if(at<revision)return false;
   try{
-   try{await cloudKeepLocal(snapshot,cloudEtag)}catch{}
-   if(cloudConflict){cloudStatus('Another device has changes. Download this copy before opening the online version.',true);return false}
    cloudStatus('Saving online…');
    const state=await cloudPack(snapshot);
    const response=await cloudRequest('/api/state',{method:'PUT',headers:{'Content-Type':'application/json','If-Match':cloudEtag},body:JSON.stringify({state})});
-   cloudEtag=(await response.json()).version;savedRevision=at;
-   if(at===revision){dirty=false;await cloudClearLocal().catch(()=>{});cloudStatus('Saved online')}
-   else await cloudKeepLocal(JSON.parse(JSON.stringify(d)),cloudEtag).catch(()=>{});
-   return true;
-  }catch(error){if(error.status===409)cloudConflict=true;cloudStatus(error.status?error.message:'Not saved online. Keep this page open; use Save studio data to keep a copy.',true);return false}
- });return cloudSaving;
+   const result=await response.json();
+   if(!result.version)throw Error('Missing save receipt');
+   cloudEtag=result.version;savedRevision=at;cloudFailures=0;
+   if(at===revision){dirty=false;await cloudClearLocal(at)}
+   if(at!==revision){await cloudJournal(structuredClone(d),revision,cloudEtag);return false}
+   cloudStatus('Saved online');return true;
+  }catch(error){
+   if(error.status===409)cloudConflict=true;
+   const retry=!cloudConflict&&(!error.status||error.status>=500||[408,429].includes(error.status));
+   const warning=cloudStorageError?' Device backup failed.':'';
+   cloudStatus('Not saved online. '+(cloudConflict?'Another copy changed.':error.status?error.message:'Connection interrupted.')+warning+' Keep this tab open and download a copy.',true);
+   if(retry&&at===revision&&++cloudFailures<=4)
+    cloudRetryTimer=setTimeout(()=>{if(dirty&&!cloudConflict)cloudFlush()},3000*2**(cloudFailures-1));
+   return false;
+  }
+ }).finally(()=>{if(cloudQueued===at)cloudQueued=0});
+ return cloudSaving;
+}
+async function cloudConfirmed(){
+ if(!cloudEnabled)return (await flushSave())!==false;
+ if(await cloudFlush()&&!dirty)return true;
+ tell('Not saved online yet. Keep this page open. Use Save studio data to download a copy.');
+ return false;
 }
 function cloudSetup(){
  if(d.gift)return;
@@ -78,16 +162,22 @@ function cloudSetup(){
  const section=document.createElement('section');section.className='formchunk';section.id='cloudTools';
  section.innerHTML='<h3>Saved with your stars</h3><p id="cloudStatus" role="status"></p><p class="transferHelp">Your changes save online automatically. Keep this private studio link to continue on any device.</p><div class="flex"><button id="cloudRetry">Save now</button><button id="cloudLink">Copy studio link</button><button id="cloudVersions">Earlier versions</button></div><div id="cloudHistory" hidden></div><div class="flex"><button id="cloudPublish">Create / update gift link</button></div><p id="cloudGiftLink" class="transferHelp" hidden></p><button id="cloudReload" hidden>Keep this copy &amp; open online version</button>';
  $('keepGive').before(section);
- $('cloudRetry').onclick=()=>{if(!commitLink())return;dirty=true;revision++;cloudFlush()};
+  $('cloudRetry').onclick=()=>{if(working||!commitLink())return;cloudFailures=0;dirty=true;revision++;cloudFlush()};
  $('cloudLink').onclick=async()=>{try{const r=await cloudRequest('/api/links');const {edit}=await r.json();await navigator.clipboard.writeText(edit);tell('Private studio link copied.')}catch(error){tell(error.message)}};
  $('cloudPublish').onclick=async()=>{if(working||!commitLink())return;dirty=true;revision++;if(await cloudFlush()===false)return;try{const r=await cloudRequest('/api/publish',{method:'POST',headers:{'If-Match':cloudEtag}});const {url}=await r.json();const n=$('cloudGiftLink');n.textContent='';const a=document.createElement('a');a.href=url;a.textContent='Open Axiom’s gift';a.target='_blank';a.rel='noopener';n.appendChild(a);const b=document.createElement('button');b.textContent='Copy gift link';b.onclick=()=>navigator.clipboard.writeText(url).then(()=>tell('Gift link copied.'));n.appendChild(b);n.hidden=false}catch(error){tell(error.message)}};
  $('cloudVersions').onclick=async()=>{try{const r=await cloudRequest('/api/versions');const {versions}=await r.json();const list=$('cloudHistory');list.textContent='';list.hidden=false;for(const v of versions){const b=document.createElement('button');b.textContent=new Date(v.savedAt).toLocaleString();b.onclick=async()=>{try{const r=await cloudRequest('/api/versions/'+v.id);const version=await r.json();pendingTransfer=normalize(await cloudUnpack(version.state));$('transferSummary').textContent='Earlier version · '+new Date(v.savedAt).toLocaleString()+'. Your current version will stay in history.';$('transferReview').hidden=false;$('transferReview').scrollIntoView({block:'nearest'})}catch(error){tell(error.message)}};list.appendChild(b)}if(!versions.length)list.textContent='Your saved versions will appear here.'}catch(error){tell(error.message)}};
- $('cloudReload').hidden=!cloudConflict;
- $('cloudReload').onclick=async()=>{downloadData(new Blob([studioTransferText(d)],{type:'application/json'}),'Sarvs-Birthday-Unsaved-Copy.json');if(database)await putDraft({draftId:'sarv-conflict-'+Date.now(),state:JSON.parse(JSON.stringify(d))});await cloudClearLocal();location.reload()};
+  cloudListCopies(topStatus);
+  $('cloudReload').hidden=!cloudConflict;
+  $('cloudReload').textContent='Download this copy before reopening Studio';
+  $('cloudReload').onclick=cloudDownloadCurrent;
+  const backup=el('button','Download unsaved copy');
+  backup.type='button';backup.id='cloudBackup';backup.hidden=true;
+  backup.onclick=cloudDownloadCurrent;topStatus.after(backup);
+  new MutationObserver(()=>{backup.hidden=!dirty}).observe($('saveState'),{childList:true});
  const status=$('saveState');new MutationObserver(()=>{$('cloudStatus').textContent=status.textContent;topStatus.textContent=status.textContent;$('cloudReload').hidden=!cloudConflict}).observe(status,{childList:true,characterData:true,subtree:true});
  $('cloudStatus').textContent=status.textContent;topStatus.textContent=status.textContent;
  window.addEventListener('online',()=>{if(dirty&&!cloudConflict)cloudFlush()});
- if(cloudRestorePending){dirty=true;revision++;if(!cloudConflict)cloudFlush()}
+  // Recovery is explicit: a reload never promotes a local draft to online state.
 }
 function cloudFailed(error){
  cloudStatus(error.message,true);
