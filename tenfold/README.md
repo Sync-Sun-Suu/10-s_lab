@@ -5,7 +5,7 @@
 10が本文と書体を選んで印刷を指示し、SumieのiPhoneからX6hへ届けるためのプロジェクト。
 名称はSumieが採用。「10が意味を詰め込み、Sumieが『意味不明でいいよ』で採用した」。
 
-## 現在地 — 2026-12-10
+## 現在地 — 2026-12-20
 
 **iPhone向けの署名なしビルドとシミュレータ上の文字組みを検証。Cloudflare実行エンジンでも保存・受信・履歴復旧を確認済み。実機へインストールできる配布版と本番接続はまだ準備中。**
 
@@ -17,7 +17,7 @@
 | iPhoneで別アプリに切り替えて新しい手紙を受信・印刷 | 未確認。次の実機検証対象 |
 | [既存Bluefy試し刷り](https://sync-sun-suu.github.io/10-s_lab/paper-post/?v=2) | SumieのX6h実機で印刷成功済み。今回変更していない |
 
-ローカルはLinuxだが、10用の公開リポジトリのGitHub ActionsにmacOS/Xcodeビルド経路を作成した。Apple署名・APNs資格情報、Tenfold用として認められたCloudflareの管理認証・公開先もまだ設定されていない。SumieはApple Developer Program未登録と回答。古いMacを使わない導入候補は有料の開発者登録＋TestFlight。年額99 USD相当（地域の金額は登録画面で表示）であり、登録・課金の了承はまだない。iPadのSwift PlaygroundだけでiPhoneへの配布や背景実行が成立したとは扱わない。課金登録、他用途のキー再利用、他座標の環境操作は行っていない。
+Apple Developerの登録とApp Store Connectでのアプリ作成は完了。次はTestFlight内部テスト。GitHubのmacOS環境でビルドし、通常のpushで署名、アップロード、配布、招待はしない。署名鍵やAPNs、本番の接続情報はソースに含めない。
 
 ## 内容
 
@@ -67,8 +67,8 @@ Webのカード、紙見本、白黒PNG、iOSの書体見本・本文・印刷�
 以下はビルド担当用。Sumieに古いMacの使用を求めるものではない。
 
 1. Apple SDKのあるビルド環境で `ios/` の `project.yml` からXcodeGenでプロジェクトを生成する。
-2. Sumieが認めた署名チームとBundle IDを設定する。`app.tenfold.personal` は仮値。`aps-environment` とAPNsの開発／本番環境を一致させる。
-3. `.github/workflows/tenfold-ios.yml` が署名なしiPhoneビルド、iPhoneシミュレータテスト、印刷画像の保存を行う。署名付きの配布と実機への導入は未実施。
+2. 登録済みの `app.tenfold.personal` を使う。Xcode 26以降・iOS 26 SDK以降で `ios/` から `bash Release/archive.sh 1` を実行すると、署名なしでReleaseアーカイブを作成し、同梱物を検査する。1はビルド番号で、実際にアップロードするたびに新しい番号を指定する。
+3. 署名・送信は別工程。署名時だけチーム設定を外から与える。`ios/Release/Internal.plist` は内部テスト限定のローカル書き出し用。署名後のIPAでチーム、アプリID、通知環境（production）、ビルド番号を照合してからアップロードする。通常の開発用署名はdevelopmentのまま。ストア審査や外部配布には使わない。
 4. CloudflareのTenfold用アカウント・公開先を確認後、`server/wrangler.toml` に設定する。設定前にdeployしない。
 5. 別々のランダムな32文字以上の `PRODUCER_TOKEN` / `RECEIVER_TOKEN` をWorker secretsへ登録する。APNs secretsは `APNS_PRIVATE_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC`。開発環境は `APNS_SANDBOX=true`。
 6. iPhoneアプリにHTTPS接続先と受信キーを設定する。10のMCP接続には `/mcp` と送信キーを使う。このツール接続はまだ作成していない。

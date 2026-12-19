@@ -24,6 +24,9 @@ targets:
       path: Tenfold/Info.plist
       properties:
         CFBundleDisplayName: Tenfold
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        "UISupportedInterfaceOrientations~ipad": [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIAppFonts: [Yomogi-Regular.ttf, DotGothic16-Regular.ttf, TenfoldInk-Regular.ttf]
         UILaunchScreen: {}
         NSBluetoothAlwaysUsageDescription: Tenfoldが手紙をプリンタへ届けるためにBluetoothを使います。
@@ -31,6 +34,8 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
     settings:
       base:
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
         PRODUCT_BUNDLE_IDENTIFIER: app.tenfold.personal
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
@@ -56,5 +61,7 @@ schemes:
       targets:
         Tenfold: all
         TenfoldTests: [test]
+    archive:
+      config: Release
     test:
       targets: [TenfoldTests]
