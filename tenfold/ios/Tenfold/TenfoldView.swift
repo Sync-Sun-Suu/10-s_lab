@@ -134,7 +134,7 @@ struct TenfoldView: View {
                 Button { selectedStyle=style } label: {
                     VStack(alignment:.leading,spacing:14) {
                         HStack { Text(style.label).font(.system(size:11,design:.monospaced));Spacer();if selectedStyle == style { Image(systemName:"checkmark.circle.fill") } }
-                        Text(style == .scribble ? "字はさておき。":"Some things deserve paper.").font(Font(style.font(at:CGFloat(selectedSize))))
+                        Text(style == .handletter ? "Sumieへ" : (style == .scribble ? "字はさておき。" : "Some things deserve paper.")).font(Font(style.font(at:CGFloat(selectedSize))))
                         Text(style.subtitle).font(Font(style.font(at:CGFloat(selectedSize))))
                     }.frame(maxWidth:.infinity,alignment:.leading).padding(22).background(selectedStyle == style ? lime.opacity(0.5):Color.white.opacity(0.5),in:RoundedRectangle(cornerRadius:3))
                 }.buttonStyle(.plain)

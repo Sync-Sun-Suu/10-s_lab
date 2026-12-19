@@ -36,3 +36,12 @@ Bundled for web and iOS so Japanese and Latin handwriting use the same font.
 Shippori Mincho, Zen Maru Gothic, BIZ UDGothic, Zen Kurenaido and Klee One are bundled as WOFF2 files under fonts/letter, fonts/note, fonts/research, fonts/postscript and fonts/scribble. Each directory includes its complete OFL.txt copyright and SIL Open Font License 1.1. The WOFF2 files are lossless packaging of the original TTF fonts.
 
 Sources: https://github.com/google/fonts/tree/main/ofl/shipporimincho , https://github.com/google/fonts/tree/main/ofl/zenmarugothic , https://github.com/google/fonts/tree/main/ofl/bizudgothic , https://github.com/google/fonts/tree/main/ofl/zenkurenaido , https://github.com/google/fonts/tree/main/ofl/kleeone
+
+## Tenfold Ink — Dear Sumie (07)
+
+TenfoldInk-Regular.ttf and TenfoldInk-Regular.woff2 in fonts/handletter/ are
+modified versions of the bundled Yomogi Regular, under the SIL Open Font
+License 1.1 (full terms and original copyright in fonts/OFL.txt and
+fonts/Native-Font-Licenses.txt). The outlines for S, u, m, i, e, へ, 1 and 0
+were drawn for this face. Other changes include pen angle, spacing, baseline
+and naming. Rebuild with fonts/make_ink.py and fontTools[woff].

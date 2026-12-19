@@ -46,9 +46,9 @@
 .design-picker #preview-design{justify-content:center;font-size:22px;padding:0;border-color:transparent}
 
 /* Printable proof and dated coffee stationery; retain the v6 page. */
-@font-face{font-family:TenfoldLettering;src:url('../fonts/handletter/HachiMaruPop-Regular.woff2') format('woff2');font-display:swap}
-.style-card[data-style="handletter"],.paper.handletter{--jp-face:TenfoldLettering}
-.face-handletter,.paper.handletter h2,.paper.handletter .signature span,.paper.handletter .signature b{font-family:TenfoldLettering,serif;font-style:normal;font-weight:400}
+@font-face{font-family:TenfoldInk;src:url('../fonts/handletter/TenfoldInk-Regular.woff2') format('woff2');font-display:swap}
+.style-card[data-style="handletter"],.paper.handletter{--jp-face:TenfoldInk}
+.face-handletter,.paper.handletter h2,.paper.handletter .signature span,.paper.handletter .signature b{font-family:TenfoldInk,serif;font-style:normal;font-weight:400}
 .paper.handletter h2{font-size:var(--paper-title,35px);line-height:1.35;overflow-wrap:break-word}
 .paper.handletter .letter-body{font-family:var(--jp-face),serif!important;font-size:var(--paper-body,14px)}
 .paper-date{display:block;text-align:center;font:10px/1.6 'Courier New',monospace;letter-spacing:2px;margin:20px 0 0}

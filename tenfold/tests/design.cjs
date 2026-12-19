@@ -80,6 +80,12 @@ const assert=require('node:assert/strict');
    await page.fill('#date-value','2026-12-10');await page.locator('#date-value').dispatchEvent('change');
    await page.click('#view-paper');
    await page.waitForFunction(()=>{const s=JSON.parse(document.getElementById('print-canvas').dataset.rendered);return s.style==='handletter'&&s.date==='2026-12-10'});
+   const inkFaces=await page.evaluate(async()=>{
+    const loaded=await document.fonts.load('22px TenfoldInk','Sumieへ 今日の嬉しさを、一枚に。10');
+    return loaded.length && ['.face-handletter','[data-style="handletter"] .jp-sample','#paper h2','#paper .letter-body','#paper .signature span']
+      .every(selector=>getComputedStyle(document.querySelector(selector)).fontFamily.startsWith('TenfoldInk'));
+   });
+   assert(inkFaces,'Dear Sumie must load Tenfold Ink for the card, paper and signature');
    assert.equal(await page.locator('#paper-date').textContent(),'2026.12.10');
    assert.equal(await page.locator('.signature span').textContent(),'10より ♡');
    assert(await page.locator('#paper-cups svg').isVisible());

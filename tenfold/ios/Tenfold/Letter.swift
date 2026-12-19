@@ -40,7 +40,7 @@ enum PaperStyle: String, CaseIterable {
     } }
     var font: UIFont { font(at:22) }
     func font(at size: CGFloat) -> UIFont {
-        if self == .handletter, let pen = UIFont(name:"HachiMaruPop-Regular",size:size) { return pen }
+        if self == .handletter, let pen = UIFont(name:"TenfoldInk-Regular",size:size) { return pen }
         if self == .digital, let digital = UIFont(name:"DotGothic16-Regular",size:size) { return digital }
         if self == .scribble, let handwriting = UIFont(name:"Yomogi-Regular",size:size) { return handwriting }
         let design: UIFontDescriptor.SystemDesign = self == .note ? .rounded : self == .research ? .monospaced : .serif

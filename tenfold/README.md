@@ -27,7 +27,7 @@
 - `tests/design.cjs`: 390 / 768 / 1440pxでの画面操作と表示検証。
 - `THIRD_PARTY_NOTICES.md`: X6hプロトコル参照元のMIT告知。
 
-7書体は `letter`（The Letter）、`note`（Soft Note）、`research`（Lab Notes）、`postscript`（Afterthought）、`scribble`（10’s Scribble）、`digital`（Digital）、`handletter`（Dear Sumie）。Webの日本語はShippori Mincho / Zen Maru Gothic / BIZ UDGothic / Zen Kurenaido / Klee One / DotGothic16 / Hachi Maru Popを同梱し、カードと紙に共通適用する。各書体のOFL全文は `fonts/` の各フォルダに保持。画像生成AIを本文に使わない。
+7書体は `letter`（The Letter）、`note`（Soft Note）、`research`（Lab Notes）、`postscript`（Afterthought）、`scribble`（10’s Scribble）、`digital`（Digital）、`handletter`（Dear Sumie）。Webの日本語はShippori Mincho / Zen Maru Gothic / BIZ UDGothic / Zen Kurenaido / Klee One / DotGothic16 / Tenfold Inkを同梱し、カードと紙に共通適用する。各書体のOFL全文は `fonts/` の各フォルダに保持。画像生成AIを本文に使わない。
 
 v6ではサイズを選んだ瞬間に全書体のカードの英語・日本語と紙プレビューを拡大縮小する。`design: plain | grid | frame` で紙デザインを独立選択でき、書体変更時も保持する。紙デザインはキューと履歴にも保存し、未指定・既存データはplainにする。iOSソースにはDotGothic16と方眼・二重枠の描画を追加したが、ビルド・実機印刷は未確認。既存5書体のiOSとWebの統一は残作業（iOS手書きはまだYomogi）。Webの選択UIは画面見本であり、実際の送信設定を更新しない。
 
@@ -38,6 +38,10 @@ v7では上の紙見本の下へ384px幅・16段階の白黒印刷イメージ�
 本文の大きさは `fontSize: 18 | 22 | 26 | 30`（384px幅の印刷画像上のピクセル単位）。未指定時は22。10が手紙ごとに選び、書体とともに保存する。表示の名前は小さめ／ふつう／大きめ／特大。画面見本でも切り替えられる。
 
 印刷後も本文・署名・書体・文字サイズ・作成日時を保持する。iOSソースには全文を開く画面、共有ボタン、取得済み履歴の端末内コピーを追加。通信がない間も取得済みの手紙を読む設計。ブラウザの「残した手紙の見え方」は明示した見本で、実際の印刷履歴ではない。
+
+### 07 / Dear Sumie — Tenfold Ink
+
+Webのカード、紙見本、白黒PNG、iOSの書体見本・本文・印刷に同じ字形を使用。Yomogiを土台に「Sumieへ」と「10」を描き起こした。既存の `handletter` キーと本文、他の6書体は維持。旧Hachi Maru Popのファイルも保存。ライセンスは THIRD_PARTY_NOTICES.md を参照。
 
 ## 配達の流れ
 

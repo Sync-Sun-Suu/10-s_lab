@@ -16,7 +16,8 @@ final class LetterTests: XCTestCase {
                 XCTAssertFalse(try X6hProtocol.chunks(pixels).isEmpty)
             }
         }
-        for name in ["HachiMaruPop-Regular","DotGothic16-Regular","Yomogi-Regular"] {
+        XCTAssertEqual(PaperStyle.handletter.font.fontName, "TenfoldInk-Regular")
+        for name in ["TenfoldInk-Regular","DotGothic16-Regular","Yomogi-Regular"] {
             XCTAssertNotNil(UIFont(name:name,size:22), "Bundled Japanese font must load: \(name)")
         }
     }

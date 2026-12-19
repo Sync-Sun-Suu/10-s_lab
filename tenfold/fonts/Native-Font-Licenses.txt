@@ -1,4 +1,4 @@
-Yomogi
+Tenfold Ink (modified version of Yomogi; redrawn Sumie, へ and 10, pen angle and spacing changes) and Yomogi
 
 Copyright 2020 The Yomogi Project Authors (https://github.com/satsuyako/YomogiFont), all rights reserved.
 
