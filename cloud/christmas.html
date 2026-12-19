@@ -1,0 +1,53 @@
+<section id="winter" aria-labelledby="label-christmas">
+  <div id="winterDust" aria-hidden="true"></div>
+  <button type="button" id="winterFrame" aria-label="Enlarge the Christmas card" hidden><img id="winterArt" alt="Christmas card from Sarv"></button>
+  <div id="winterPlayer" hidden>
+    <h2 id="winterTitle" dir="auto"></h2>
+    <div class="winterTrack">
+      <button type="button" id="winterPlay" aria-label="Play Christmas song">
+        <svg viewBox="-40 -40 80 80" width="64" height="64" aria-hidden="true" stroke="currentColor" stroke-width=".85" fill="none">
+          <path id="winterRay" d="M-4 -12 0 -39 4 -12 M-9 -9 -23 -24 -5 -11 M-12 -5 -31 -13 -11 -8"/>
+          <use href="#winterRay" transform="rotate(90)"/><use href="#winterRay" transform="rotate(180)"/><use href="#winterRay" transform="rotate(270)"/>
+          <circle r="13"/><path id="winterGlyph" fill="currentColor" stroke="none" d="M-4 -7 7 0 -4 7Z"/>
+        </svg>
+      </button>
+      <div class="winterLine"><input type="range" id="winterSeek" aria-label="Christmas song position" min="0" max="1000" value="0" disabled></div>
+      <div class="winterClock"><span id="winterNow">0:00</span><span id="winterEnd">0:00</span></div>
+    </div>
+    <audio id="winterAudio" playsinline preload="none" hidden></audio>
+    <a id="winterLink" target="_blank" rel="noopener noreferrer" hidden>
+      <span id="winterMark" aria-hidden="true"><img id="winterOrnament" alt="" hidden><span id="winterFallback">☾　✧　☽</span></span>
+      <span>Open original on YouTube</span>
+    </a>
+    <div id="winterVideo" hidden></div>
+    <p role="status" id="winterNotice"></p>
+    <details id="winterWords" hidden><summary>Lyrics</summary><div dir="auto"></div></details>
+  </div>
+  <div id="winterGrid"></div>
+  <button type="button" class="utility" id="winterEdit" hidden>Edit Christmas</button>
+  <dialog id="winterZoom" aria-label="Christmas photograph">
+    <button type="button" id="winterClose" aria-label="Close photograph">×</button>
+    <img id="winterFull" alt=""><p id="winterCaption" dir="auto"></p>
+    <div id="winterTurn"><button type="button" id="winterPrev" aria-label="Previous photograph">‹</button><span id="winterNum"></span><button type="button" id="winterNext" aria-label="Next photograph">›</button></div>
+  </dialog>
+</section>
+<!-- studio -->
+<details class="formchunk" id="winterStudio">
+  <summary>Christmas</summary>
+  <fieldset id="winterFields">
+    <legend>Under the same Christmas star</legend>
+    <img id="winterThumb" alt="Your Christmas card" hidden>
+    <label>Replace the framed card<input id="winterFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <button type="button" class="utility" id="winterRestore">Use original Christmas card</button>
+    <label>Song title<input id="winterName" maxlength="140" dir="auto"></label>
+    <label>Christmas song · up to 40 MB<input id="winterSong" type="file" accept="audio/*"></label>
+    <div class="flex"><span id="winterFilename"></span><button type="button" class="utility" id="winterRemove">Remove audio</button></div>
+    <label>YouTube link · the star between the moons<input id="winterUrl" inputmode="url" placeholder="Paste a YouTube video link"></label>
+    <label>Play on this page<select id="winterSource"><option value="audio">Uploaded song</option><option value="youtube">YouTube video</option></select></label>
+    <label>Lyrics · optional<textarea id="winterLyrics" dir="auto" rows="4" maxlength="24000"></textarea></label>
+    <h3>Nine photographs</h3>
+    <div id="winterSlots"></div>
+    <p id="winterStatus" role="status"></p>
+    <button type="button" id="winterDone">Done</button>
+  </fieldset>
+</details>
