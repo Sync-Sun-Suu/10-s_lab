@@ -6,11 +6,11 @@ function part(start,end){
  assert(i>=0&&j>i,start);return html.slice(i,j)+'\n';
 }
 const script=part('const winterId=', 'boot().catch(error=>')+
- part('function videoId(', 'function plist(')+part('function transportTime(', 'function refreshTransports(')+
+ part('function albumDecoration(', 'function photoCard(')+part('function videoId(', 'function plist(')+part('function transportIcon(', 'function refreshTransports(')+
  part('function studioTransferText','function downloadData(')+
  part('function tabs(t)', 'function chooseView(');
 function mock(tag){
- return {tag,children:[],style:{setProperty(){}},hidden:false,paused:true,currentTime:0,duration:180,
+ return {tag,children:[],dataset:{},style:{setProperty(k,v){this[k]=v}},hidden:false,paused:true,currentTime:0,duration:180,
   options:[{},{}],appendChild(n){this.children.push(n)},append(...n){this.children.push(...n)},replaceChildren(...n){this.children=n},
   matches(){return false},setAttribute(k,v){this[k]=v},hasAttribute(k){return !!this[k]},getAttribute(k){return this[k]},
   removeAttribute(k){delete this[k]},querySelector(){return this.child??=mock('div')},addEventListener(){},
@@ -24,7 +24,7 @@ async function studio(d={tracks:[{}],photos:[],opening:{},note:'fixed',gift:fals
  for(const id of ['winterSeek','winterPlay'])$(id).parentElement=mock('div');
  $('winterVideo').hidden=true;
  const noop=()=>{},ctx=vm.createContext({URL,URLSearchParams,location:{protocol:'https:',origin:'https://test.invalid'},
-  $,d,guest:()=>d.gift,el:mock,num:i=>String(i+1),cloudEnabled:true,cloudMedia:new Map(),cloudUnpack:async()=>{assert(!d.gift);return frame},
+  $,d,guest:()=>d.gift,el:(tag,text,cls)=>Object.assign(mock(tag),{className:cls,textContent:text}),num:i=>String(i+1),cloudEnabled:true,cloudMedia:new Map(),cloudUnpack:async()=>{assert(!d.gift);return frame},
   closeStudio:noop,changed:noop,flushSave:noop,cloudConfirmed:async()=>true,changeBusy:noop,working:false,
   compress:async f=>f.data,read:async f=>f.data,MutationObserver:class{observe(){}},
   ready:true,tab:'letter',pauseOpening:noop,stopVocal:noop,stop:noop,moonOpened:false,letterClosing:false,updateMoonWords:noop,experienceReady:false,
@@ -64,12 +64,48 @@ test('nine photos, reorder captions, zoom and round trip without touching the or
  await $('winterSlots').children[1].children[3].children[0].onclick();
  input('winterLyrics','test');input('winterName','test title');
  ctx.winterRender();assert.equal($('winterGrid').children.length,9);
- $('winterGrid').children[0].onclick();assert.equal($('winterCaption').textContent,'عکس 1');
+ $('winterGrid').children[0].children[0].onclick();assert.equal($('winterCaption').textContent,'عکس 1');
  $('winterNext').onclick();assert.equal($('winterCaption').textContent,'عکس 0');
  const restored=ctx.decodeStudioTransfer(ctx.studioTransferText(d));
  assert.deepEqual(JSON.parse(JSON.stringify(restored.christmas)),JSON.parse(JSON.stringify(d.christmas)));
  assert.equal(restored.note,'fixed');assert.equal(restored.photos.length,0);
  const gift=await studio({...restored,gift:true});
- assert.equal(gift.$('winterGrid').children.length,9);assert(gift.$('winterEdit').hidden);
+ assert.equal(gift.$('winterGrid').children.length,9);assert(!/\bwinterEdit\b/.test(html));
  const prior=await studio({gift:true});assert(prior.$('label-christmas').hidden);
+});
+test('same compact controls as Music; reset and external link stay independent',async()=>{
+ const {$,input,ctx}=await studio();
+ const card=part('<section id="winter"', '<section id="playerPanel"');
+ assert.match(card,/class="songBar"[\s\S]*winterPlay[\s\S]*winterReset[\s\S]*starSeek[\s\S]*winterTime/);
+ assert.match(card,/class="winterLinkText">Open original<\/span>/);
+ assert(!card.includes('Edit Christmas'));
+ input('winterUrl','https://youtu.be/xT3stAbCd12');ctx.winterRender();
+ await $('winterPlay').onclick();assert.equal($('winterTime').textContent,'0:23 / 1:40');
+ assert.equal($('winterPlay').dataset.state,'pause');$('winterReset').onclick();
+ assert($('winterVideo').hidden);assert.equal($('winterPlay').dataset.state,'play');
+ await ctx.winterUpload({files:[{type:'audio/mpeg',name:'test',size:3,data:'data:audio/mpeg;base64,AAAA'}]},'audio');
+ await $('winterPlay').onclick();$('winterSeek').oninput({target:{value:'500'}});
+ assert.equal($('winterTime').textContent,'1:30 / 3:00');
+ assert.equal($('winterSeek').parentElement.style['--progress'],'50%');
+ $('winterReset').onclick();assert.equal($('winterAudio').currentTime,0);assert($('winterAudio').paused);
+ assert.equal($('winterSeek').parentElement.style['--progress'],'0%');
+});
+test('letters, caption-only stars, clean grid, saved layout and legacy defaults',async()=>{
+ const {$,ctx,d}=await studio();
+ const x=d.christmas;delete x.layout;
+ x.photos[1]={src:frame,cap:'  '};x.photos[5]={src:frame,cap:'a message'};
+ ctx.winterEditor();ctx.winterRender();
+ const grid=$('winterGrid'),layout=$('winterLayout'),photos=JSON.stringify(x.photos);
+ assert.equal(layout.value,'letters');assert.equal(grid.className,'winterLetters');
+ assert.equal(grid.children[0].children.length,1);
+ const note=grid.children[1].children[1];assert.equal(note.textContent,'a message');
+ assert.equal(note.children[0].children[0].className,'albumSpark');
+ layout.onchange({target:{value:'grid'}});assert.equal(grid.className,'winterTiles');
+ for(const tile of grid.children){assert.equal(tile.tag,'button');assert.equal(tile.children.length,1)}
+ grid.children[1].onclick();assert.equal($('winterMessage').children.length,2);
+ $('winterPrev').onclick();assert($('winterMessage').hidden);assert.equal($('winterMessage').children.length,1);
+ const restored=ctx.decodeStudioTransfer(ctx.studioTransferText(d));
+ assert.equal(restored.christmas.layout,'grid');assert.equal(JSON.stringify(restored.christmas.photos),photos);
+ const gift=await studio({...restored,gift:true});assert.equal(gift.$('winterGrid').className,'winterTiles');
+ layout.onchange({target:{value:'letters'}});assert.equal(grid.className,'winterLetters');assert.equal(JSON.stringify(x.photos),photos);
 });

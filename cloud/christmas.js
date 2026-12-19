@@ -8,12 +8,13 @@ function readWinter(x,media,text){
  if(video&&!/^[\w-]{11}$/.test(video))throw Error('Invalid Christmas video.');
  return {original:x.original===true,frame:media(x.frame,'photo'),title:text(x.title,140,'Christmas title'),audio:media(x.audio,'audio'),
   filename:text(x.filename,512,'Christmas audio filename'),video,source:x.source==='youtube'?'youtube':'audio',
+  layout:x.layout==='grid'?'grid':'letters',
   lyrics:text(x.lyrics,24000,'Christmas lyrics'),photos:Array.from({length:9},(_,i)=>({
    src:media(x.photos[i]?.src,'photo'),cap:text(x.photos[i]?.cap,800,'Christmas photo message')
   }))};
 }
 function newWinter(){
- return {frame:'',title:'Under the Same Christmas Star',audio:'',video:'',filename:'',lyrics:'',source:'audio',
+ return {frame:'',title:'Under the Same Christmas Star',audio:'',video:'',filename:'',lyrics:'',source:'audio',layout:'letters',
   photos:Array.from({length:9},()=>({src:'',cap:''}))};
 }
 function winterSource(x){
@@ -42,13 +43,13 @@ function winterClock(){
  const a=$('winterAudio'),y=winterYT;
  const time=y?.getCurrentTime?.()||a.currentTime||0,dur=y?.getDuration?.()||a.duration||0;
  const valid=Number.isFinite(dur)&&dur>0,active=y?y.getPlayerState?.()===1:!a.paused;
- $('winterNow').textContent=transportTime(time);$('winterEnd').textContent=transportTime(valid?dur:0);
+ $('winterTime').textContent=transportTime(time)+' / '+transportTime(valid?dur:0);
  const seek=$('winterSeek');seek.disabled=!valid;
  if(!seek.matches(':active'))seek.value=valid?Math.round(1000*time/dur):0;
- seek.parentElement.style.setProperty('--played',Number(seek.value)/10+'%');
+ seek.parentElement.style.setProperty('--progress',Number(seek.value)/10+'%');
  seek.setAttribute('aria-valuetext',transportTime(time)+' of '+transportTime(valid?dur:0));
- $('winterPlay').setAttribute('aria-label',active?'Pause Christmas song':'Play Christmas song');
- $('winterGlyph').setAttribute('d',active?'M-5 -6H-2V6H-5Z M2 -6H5V6H2Z':'M-4 -7 7 0 -4 7Z');
+ transportIcon($('winterPlay'),active);
+ $('winterReset').disabled=!a.hasAttribute('src')&&$('winterVideo').hidden;
 }
 async function winterToggle(){
  const x=d.christmas,source=winterSource(x);
@@ -57,7 +58,7 @@ async function winterToggle(){
  if(source==='audio'){
   if(!a.paused){a.pause();return}
   if(!a.hasAttribute('src'))a.src=x.audio;
-  const token=winterToken;
+  const token=winterToken;winterClock();
   try{await a.play()}catch{if(token===winterToken)notice.textContent='Tap play again or try a different audio file.'}
   return;
  }
@@ -70,22 +71,26 @@ async function winterToggle(){
  const url=new URL('https://www.youtube.com/embed/'+x.video);
  url.search=new URLSearchParams({autoplay:1,playsinline:1,enablejsapi:1,controls:1});
  if(/^https?:$/.test(location.protocol))url.searchParams.set('origin',location.origin);
- frame.src=url.href;box.hidden=false;box.replaceChildren(frame);
+ frame.src=url.href;box.hidden=false;box.replaceChildren(frame);winterClock();
  try{
   const Y=await ytAPI();
   if(token!==winterToken)return;
   new Y.Player(frame,{events:{
    onReady:e=>{if(token!==winterToken)return;winterYT=e.target;winterClock();winterInterval=setInterval(winterClock,400)},
    onStateChange:()=>{if(token===winterToken)winterClock()},
-   onError:()=>{if(token===winterToken)notice.textContent='Use the star between the moons to open YouTube.'}
+   onError:()=>{if(token===winterToken)notice.textContent='Tap the star between the moons to open the original.'}
   }});
- }catch{if(token===winterToken)notice.textContent='Use the video controls or open the original on YouTube.'}
+ }catch{if(token===winterToken)notice.textContent='Use the video controls or tap the star to open the original.'}
 }
 function winterOpen(items,i){
  winterList=items;winterAt=(i+items.length)%items.length;
  const p=items[winterAt],dialog=$('winterZoom');
  $('winterFull').src=p.src;$('winterFull').alt=p.cap||'Christmas photograph';
- $('winterCaption').textContent=p.cap;$('winterTurn').hidden=items.length===1;
+ $('winterCaption').textContent=p.cap;
+ const message=$('winterMessage');message.hidden=!p.cap.trim();
+ message.replaceChildren($('winterCaption'));
+ if(!message.hidden)message.append(albumDecoration(false,winterAt));
+ $('winterTurn').hidden=items.length===1;
  $('winterNum').textContent=num(winterAt)+' / '+items.length;
  if(!dialog.open)dialog.showModal();
 }
@@ -97,7 +102,6 @@ function winterImage(img,src){
 function winterRender(){
  const x=d.christmas,visible=!!x&&(!guest()||!!(x.frame||x.audio||x.video||x.photos.some(p=>p.src)));
  $('label-christmas').hidden=$('view-christmas').disabled=!visible;
- $('winterEdit').hidden=guest();
  if(!visible)return;
  $('winterFrame').hidden=!x.frame;winterImage($('winterArt'),x.frame);
  $('winterFrame').onclick=()=>winterOpen([{src:x.frame,cap:''}],0);
@@ -112,13 +116,28 @@ function winterRender(){
   winterImage($('winterOrnament'),ornament?x.frame:'');$('winterFallback').hidden=!!ornament;
  }else link.removeAttribute('href');
  const grid=$('winterGrid'),pics=x.photos.filter(p=>p.src);
+ const letters=x.layout!=='grid';
+ grid.className=letters?'winterLetters':'winterTiles';
  grid.replaceChildren();
  pics.forEach((p,i)=>{
   const button=el('button'),im=el('img');
   button.type='button';button.setAttribute('aria-label','Open Christmas photograph '+(i+1));
   im.alt=p.cap||'Christmas photograph '+(i+1);im.src=p.src;im.loading='lazy';
-  button.append(im);button.onclick=()=>winterOpen(pics,i);grid.append(button);
+  button.append(im);button.onclick=()=>winterOpen(pics,i);
+  if(!letters){grid.append(button);return}
+  const row=el('figure');
+  row.append(button);
+  if(p.cap.trim()){
+   const note=el('figcaption',p.cap,'photoNote');note.dir='auto';
+   note.append(albumDecoration(false,i));row.append(note);
+  }
+  grid.append(row);
  });
+}
+function winterLayoutHint(){
+ $('winterLayoutHint').textContent=$('winterLayout').value==='grid'
+  ?'Tap a photo to read its message.'
+  :'Photos alternate right and left. Add a message to light up the stars beside a photo.';
 }
 function winterOptions(){
  const x=d.christmas,select=$('winterSource');
@@ -180,6 +199,7 @@ function winterEditor(){
  const x=d.christmas;
  winterImage($('winterThumb'),x.frame);
  $('winterName').value=x.title;$('winterLyrics').value=x.lyrics;
+ $('winterLayout').value=x.layout==='grid'?'grid':'letters';winterLayoutHint();
  $('winterUrl').value=x.video?'https://youtu.be/'+x.video:'';
  $('winterUrl').setCustomValidity('');winterOptions();winterRows();
 }
@@ -204,6 +224,8 @@ async function setupWinter(){
  };
  $('winterZoom').onclose=()=>{$('winterFull').removeAttribute('src');winterList=[]};
  $('winterPlay').onclick=winterToggle;
+ $('winterReset').onclick=winterStop;
+ winterClock();
  $('winterLink').onclick=()=>{$('winterAudio').pause();winterYT?.pauseVideo?.()};
  for(const e of ['playing','pause','ended','loadedmetadata','timeupdate','emptied'])$('winterAudio').addEventListener(e,winterClock);
  $('winterSeek').oninput=e=>{
@@ -226,7 +248,10 @@ async function setupWinter(){
    if(image){d.christmas.frame=image;d.christmas.original=true;winterImage($('winterThumb'),image);changed();winterRender();await cloudConfirmed()}
   }catch{tell('The card could not be loaded. Please try again.')}finally{changeBusy(false)}
  };
- $('winterEdit').onclick=()=>openStudio('christmas');
+ $('winterLayout').onchange=e=>{
+  d.christmas.layout=e.target.value==='grid'?'grid':'letters';
+  winterLayoutHint();changed();winterRender();
+ };
  $('winterDone').onclick=()=>closeStudio();
  $('winterFile').onchange=e=>winterUpload(e.target,'frame');
  $('winterSong').onchange=e=>winterUpload(e.target,'audio');
