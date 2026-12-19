@@ -8,7 +8,7 @@ function part(start,end){
 const script=part('const winterId=', 'boot().catch(error=>')+
  part('function albumDecoration(', 'function photoCard(')+part('function videoId(', 'function plist(')+part('function transportIcon(', 'function refreshTransports(')+
  part('function studioTransferText','function downloadData(')+
- part('function tabs(t)', 'function chooseView(');
+ part('function silenceLetterForChristmas()', 'function chooseView(');
 function mock(tag){
  return {tag,children:[],dataset:{},style:{setProperty(k,v){this[k]=v}},hidden:false,paused:true,currentTime:0,duration:180,
   options:[{},{}],appendChild(n){this.children.push(n)},append(...n){this.children.push(...n)},replaceChildren(...n){this.children=n},
@@ -35,6 +35,27 @@ async function studio(d={tracks:[{}],photos:[],opening:{},note:'fixed',gift:fals
  if(!d.gift)ctx.winterEditor();
  return {ctx,d,$,input(id,value){const target=$(id);target.value=value;target.oninput({target})}};
 }
+test('Christmas cancels blocked and in-flight Letter playback before rendering',async()=>{
+ assert.doesNotMatch(html,/<audio[^>]*id="moonAudio"[^>]*autoplay/);
+ const {ctx,$,d}=await studio();
+ const a=$('moonAudio'),actions={};let starts=0,finish;
+ Object.assign(ctx,{tab:'letter',experienceReady:true,openingAutostartPending:true,moonAudioToken:0,
+   cancelOpeningFade(){},openingPlaying(){},resetMoon(){}});
+ $('studio').hidden=true;
+ for(const id of ['label-christmas','view-christmas']){
+  $(id).addEventListener=(type,fn)=>actions[id+type]=fn;
+ }
+ vm.runInContext(part('function pauseOpening()', 'function toggleOpening()')+
+   part(' const quiet=()=>', ' // A tap or returned dialog focus'),ctx);
+ d.opening.audio='mock';a.play=()=>{starts++;a.paused=false;return new Promise(resolve=>{finish=resolve})};
+ actions['label-christmaspointerdown']();assert.equal(ctx.openingAutostartPending,false);
+ const pending=ctx.playOpening();assert.equal(starts,1);
+ actions['label-christmasclick']();assert(a.paused);assert(!a.hasAttribute('src'));
+ ctx.tabs('christmas');finish();await pending;
+ await ctx.playOpening();assert.equal(starts,1);assert(a.paused);
+ ctx.tabs('letter');assert.equal(starts,2);assert.equal(a.src,'mock');finish();
+ ctx.tabs('christmas');assert(a.paused);assert(!a.hasAttribute('src'));
+});
 test('saved Christmas video returns to Studio; play shows the video without a separate link',async()=>{
  const {$,input,ctx,d}=await studio();
  assert.equal($('winterArt').src,frame);

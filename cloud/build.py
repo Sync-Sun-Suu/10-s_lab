@@ -47,7 +47,26 @@ patch('<section class="formchunk" id="keepGive"', editor+'<section class="formch
 patch("['letter','music','album']", "['letter','music','album','christmas']",5)
 patch("if(ready&&changedView&&(tab==='letter'||next==='letter')){",
       "if(ready&&changedView&&(tab==='letter'||next==='letter'||next==='christmas'||tab==='christmas')){ winterStop();")
-patch(" tab=next;", " tab=next;if(ready&&tab==='christmas')winterRender();")
+# Only explicit Letter playback should start the opening track. A browser may
+# otherwise release native autoplay during the gesture that changes views.
+patch('id="moonAudio" preload="auto" autoplay playsinline', 'id="moonAudio" preload="auto" playsinline')
+patch("function tabs(t){", """function silenceLetterForChristmas(){
+ const a=$('moonAudio');
+ pauseOpening();
+ if(a.hasAttribute('src')){a.removeAttribute('src');a.load()}
+}
+function tabs(t){""")
+patch(" tab=next;", " tab=next;if(ready&&tab==='christmas'){silenceLetterForChristmas();winterRender()}")
+patch(" experienceReady=true;", """ experienceReady=true;
+ const quiet=()=>{if(tab==='letter')silenceLetterForChristmas()};
+ for(const id of ['label-christmas','view-christmas']){
+  $(id).addEventListener('pointerdown',quiet,{passive:true});
+  $(id).addEventListener('click',quiet,true);
+ }""")
+patch("openingAutostartPending=false;if(!d.opening.audio)return;",
+      "openingAutostartPending=false;if(!d.opening.audio||(tab==='christmas'&&$('studio').hidden))return;")
+patch("if(event.target.closest('button,a,label,input,textarea,select,#moonOutro'))return;",
+      "if(event.target.closest('.nav,button,a,label,input,textarea,select,#moonOutro'))return;")
 patch('function showCard(){','function showCard(){winterRender();')
 patch("function commitLink(){", "function commitLink(){if(!winterCheck())return false;")
 patch("function openStudio(section){if(d.gift||!ready)return;", "function openStudio(section){if(d.gift||!ready)return;winterStop();winterEditor();")
