@@ -49,6 +49,7 @@ patch("if(ready&&changedView&&(tab==='letter'||next==='letter')){",
       "if(ready&&changedView&&(tab==='letter'||next==='letter'||next==='christmas'||tab==='christmas')){ winterStop();")
 patch(" tab=next;", " tab=next;if(ready&&tab==='christmas')winterRender();")
 patch('function showCard(){','function showCard(){winterRender();')
+patch("function commitLink(){", "function commitLink(){if(!winterCheck())return false;")
 patch("function openStudio(section){if(d.gift||!ready)return;", "function openStudio(section){if(d.gift||!ready)return;winterStop();winterEditor();")
 patch("if(section==='album'){","if(section==='christmas'||(tab==='christmas'&&typeof section!=='string')){$('winterStudio').open=true;$('winterStudio').scrollIntoView({block:'start'})}else if(section==='album'){")
 patch("function changeBusy(v){working=v;","function changeBusy(v){working=v;$('winterFields').disabled=v;")

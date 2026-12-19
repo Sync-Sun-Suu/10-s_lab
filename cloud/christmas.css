@@ -23,6 +23,8 @@
 #winter .seekTrack:after{background:#d9e1f0aa}
 #winter .seekStar{filter:drop-shadow(0 0 3px #c6dcff88)}
 #winter .starSeek:focus-within{outline-color:#c6dcff99}
+#winterVideo{position:relative;z-index:2;width:100%;aspect-ratio:16/9;min-height:205px;margin:18px auto}
+#winterVideo iframe{display:block;width:100%;height:100%;border:none}
 #winterNotice:empty,#winterCaption:empty{display:none}
 #winterWords summary{cursor:pointer;font:italic 18px/2 Georgia}
 #winterWords div{white-space:pre-wrap;overflow-wrap:anywhere;font:17px/1.7 Georgia;margin:12px auto}

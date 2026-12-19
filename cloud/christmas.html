@@ -20,6 +20,7 @@
       <span id="winterTime">0:00 / 0:00</span>
     </div>
     <audio id="winterAudio" playsinline preload="none" hidden></audio>
+    <div id="winterVideo" hidden></div>
     <p role="status" id="winterNotice"></p>
     <details id="winterWords" hidden><summary>Lyrics</summary><div dir="auto"></div></details>
   </div>
@@ -41,6 +42,8 @@
     <label>Song title<input id="winterName" maxlength="140" dir="auto"></label>
     <label>Christmas song · up to 40 MB<input id="winterSong" type="file" accept="audio/*"></label>
     <div class="flex"><span id="winterFilename"></span><button type="button" class="utility" id="winterRemove">Remove audio</button></div>
+    <label>YouTube URL<input id="winterUrl" autocapitalize="none" spellcheck="false" inputmode="url" placeholder="Paste a YouTube video link"></label>
+    <label>Play on this page<select id="winterSource"><option value="audio">Uploaded song</option><option value="youtube">YouTube video</option></select></label>
     <label>Lyrics · optional<textarea id="winterLyrics" dir="auto" rows="4" maxlength="24000"></textarea></label>
     <h3>Nine photographs</h3>
     <label>Photo layout<select id="winterLayout"><option value="letters">Letters · alternating sides</option><option value="grid">Grid · 3 × 3</option></select></label>
