@@ -12,7 +12,27 @@ s=s.replace("    setupTransfer();", "    setupTransfer();if(cloudEnabled)cloudSe
 s=s.replace("boot();</script>", "boot().catch(error=>{if(cloudEnabled)cloudFailed(error);else throw error});</script>",1)
 s=s.replace("    Object.assign(d,next);revision++;savedRevision=revision;dirty=false;saveStatus('Saved on this device');", "    Object.assign(d,next);revision++;savedRevision=revision;dirty=false;saveStatus('Saved on this device');\n    if(cloudEnabled){revision++;dirty=true;await cloudFlush();}",1)
 s=s.replace("setTimeout(flushSave,180)","setTimeout(flushSave,cloudEnabled?1200:180)")
-s=s.replace("  saveStatus('Saving…');", "  saveStatus(cloudEnabled?'Saving online…':'Saving…');",1)
+s=s.replace("  saveStatus('Saving…');", "  if(cloudEnabled)cloudChanged();else saveStatus('Saving…');",1)
+
+# Apply only to this cloud build and fail closed if the template changes.
+def patch(old,new,count=1):
+    global s
+    if s.count(old)!=count:
+        raise ValueError('Unexpected template for '+old[:60])
+    s=s.replace(old,new)
+
+patch("await flushSave();preview=pre;", "if(!await cloudConfirmed())return false;preview=pre;")
+patch("await flushSave();tell(", "if(await cloudConfirmed())tell(",3)
+patch("changed()}tell('Added '+added+' photo(s).')", "changed()}if(!cloudEnabled)tell('Added '+added+' photo(s).')")
+patch("finally{listPhotos();gallery();await flushSave();changeBusy(false);",
+      "finally{listPhotos();gallery();if(await cloudConfirmed()&&cloudEnabled&&added===files.length)tell('Saved '+added+' photo(s) online.');changeBusy(false);")
+patch("  await flushSave();\n  downloadData(", "  if(!cloudEnabled)await flushSave();\n  downloadData(")
+patch("await flushSave();let blob=makeFile(gift)", "if(!cloudEnabled)await flushSave();let blob=makeFile(gift)")
+patch("    Object.assign(d,next);revision++;savedRevision=revision;dirty=false;saveStatus('Saved on this device');\n    if(cloudEnabled){revision++;dirty=true;await cloudFlush();}",
+      "    Object.assign(d,next);revision++;if(cloudEnabled){dirty=true;await cloudFlush()}else{savedRevision=revision;dirty=false;saveStatus('Saved on this device')}")
+patch("if(await cloudFlush()===false)return;try{", "if(!await cloudConfirmed()||dirty)return;try{")
+patch("  await flushSave();$('moonPhotoEditor').close();",
+      "  if(!await cloudConfirmed()){if(!$('moonBackup')){const b=el('button','Download unsaved copy');b.id='moonBackup';b.type='button';b.onclick=()=>cloudDownloadCurrent();$('moonPhotoDone').after(b)}return}$('moonBackup')?.remove();$('moonPhotoEditor').close();")
 s=s.replace('</head>', '<style>.cloudGate{background:#0b1729;color:#dac58c;border:1px solid #8b7954;max-width:420px;width:calc(100% - 48px);padding:28px;font:14px/1.6 system-ui}.cloudGate::backdrop{background:#050a16c0}.cloudGate input{width:100%;box-sizing:border-box}.cloudGate h2{font:normal 28px Georgia}.cloudGate button,#cloudTools button{font:12px system-ui;margin:6px 4px 6px 0}#cloudHistory{max-height:220px;overflow:auto}#cloudHistory button{display:block}#cloudGiftLink{overflow-wrap:anywhere}#cloudStatus.error{color:#f5c18b}</style></head>',1)
 s=s.replace("tell('Your studio is loaded on this device.')","tell(cloudEnabled?(dirty?'Loaded on this device. Online saving needs attention.':'Your studio is saved online.'):'Your studio is loaded on this device.')")
 (root/'dist').mkdir(exist_ok=True)
