@@ -23,14 +23,6 @@
 #winter .seekTrack:after{background:#d9e1f0aa}
 #winter .seekStar{filter:drop-shadow(0 0 3px #c6dcff88)}
 #winter .starSeek:focus-within{outline-color:#c6dcff99}
-#winterLink:hover #winterMark{filter:drop-shadow(0 0 6px #d2e9ff)}
-#winterLink{display:flex;flex-direction:column;align-items:center;margin:-12px auto 20px;padding:0 0 12px;width:min(100%,300px);text-decoration:none;container-type:inline-size}
-.winterLinkText{font:italic 10px/1.25 Georgia,serif;font-size:clamp(9px,3.55cqi,10.5px);letter-spacing:0;white-space:nowrap;margin-top:-4px;-webkit-text-size-adjust:100%}
-#winterMark{position:relative;width:100%;aspect-ratio:580/96;display:block;overflow:hidden;mask-image:radial-gradient(ellipse 51% 52%,black 66%,transparent)}
-#winterOrnament{position:absolute;width:193.4483%;max-width:none;left:-47.069%;top:-1084.375%}
-#winterFallback{font:29px/1.4 Georgia}
-#winterVideo{width:100%;aspect-ratio:16/9;min-height:205px;margin:18px auto}
-#winterVideo iframe{width:100%;height:100%;border:none}
 #winterNotice:empty,#winterCaption:empty{display:none}
 #winterWords summary{cursor:pointer;font:italic 18px/2 Georgia}
 #winterWords div{white-space:pre-wrap;overflow-wrap:anywhere;font:17px/1.7 Georgia;margin:12px auto}
@@ -50,7 +42,7 @@
 .winterLetters figure:nth-child(odd) button,.winterLetters figure:nth-child(even) figcaption{grid-column:2}
 .winterLetters figure:nth-child(even) button,.winterLetters figure:nth-child(odd) figcaption{grid-column:1}
 .winterLetters img{border-radius:clamp(4px,1.25vw,9px)}
-#winter .photoNote{position:relative;min-height:0;margin:0;text-align:center;background:none;box-shadow:none;border:none;--sumie-gold:#fafbff;line-height:1.38;font-size:clamp(14px,4.15vw,23px);padding:22px 12px}
+#winter .photoNote{position:relative;min-height:0;margin:0;text-align:center;background:none;box-shadow:none;border:none;--sumie-gold:#fafbff;font:400 clamp(17px,5.1vw,22px)/1.45 var(--moon-letter);font-synthesis:none;letter-spacing:0;text-wrap:balance;padding:22px 12px}
 #winterMessage{position:relative;max-width:490px;margin:14px auto}
 #winter .albumCelestial{inset:6px;direction:ltr;filter:grayscale(1) brightness(1.18)}
 #winter .albumSpark{width:calc(var(--size)*.68);height:calc(var(--size)*.68)}
