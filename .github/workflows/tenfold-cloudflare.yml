@@ -3,13 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Check, deploy, initialize once, or pair an iPhone
+        description: Tenfold operation (approve links one ChatGPT request, revoke disconnects it)
         type: choice
-        options: [check, deploy, initialize, pair]
+        options: [check, deploy, initialize, pair, approve, revoke]
         default: check
         required: true
       public_code:
-        description: For pair only, paste the public P-256 code from the device
+        description: Public code only - pair uses P-256, approve uses 32 lowercase hex digits
         required: false
         type: string
 permissions:
@@ -39,7 +39,7 @@ jobs:
           MODE: ${{ inputs.mode }}
           PUBLIC_CODE: ${{ inputs.public_code }}
           CF_ID: ${{ secrets.TENFOLD_CF_ACCOUNT_ID }}
-          CF_TOKEN: ${{ inputs.mode != 'check' && secrets.TENFOLD_CF_API_TOKEN || '' }}
+          CF_TOKEN: ${{ (inputs.mode == 'deploy' || inputs.mode == 'initialize' || inputs.mode == 'pair') && secrets.TENFOLD_CF_API_TOKEN || '' }}
           ORIGIN: ${{ secrets.TENFOLD_CF_ORIGIN }}
           PRODUCER_TOKEN: ${{ secrets.TENFOLD_PRODUCER_TOKEN }}
           RECEIVER_TOKEN: ${{ secrets.TENFOLD_RECEIVER_TOKEN }}
@@ -50,10 +50,18 @@ jobs:
           import {setTimeout as sleep} from 'node:timers/promises';
           const {MODE,CF_ID,CF_TOKEN,ORIGIN,PRODUCER_TOKEN:P,RECEIVER_TOKEN:R}=process.env;
           const ensure=(ok,msg)=>{if(!ok)throw Error(msg)};
-          ensure(['check','deploy','initialize','pair'].includes(MODE),'Invalid mode');
+          ensure(['check','deploy','initialize','pair','approve','revoke'].includes(MODE),'Invalid mode');
           ensure(createHash('sha256').update(ORIGIN).digest('hex')==='a5c39dc41f00207701dfbaf45cdbf27ca9905ea9d918cd2defde696b6f97368c','Wrong destination');
           ensure(P.length>=32 && R.length>=32 && P!==R,'Check delivery credentials');
-          if(MODE==='pair'){
+          if(['approve','revoke'].includes(MODE)){
+            const fingerprint=process.env.PUBLIC_CODE.trim();
+            ensure(MODE==='approve'?/^[a-f0-9]{32}$/.test(fingerprint):!fingerprint,'Review link fingerprint');
+            ensure(process.env.GITHUB_RUN_ATTEMPT==='1','Use a fresh dispatch');
+            const link=await fetch(ORIGIN+'/oauth/admin',{method:'POST',headers:{authorization:'Bearer '+P,'Content-Type':'application/json'},
+              body:JSON.stringify({action:MODE,fingerprint}),redirect:'error'});
+            ensure(link.ok && (await link.json()).ok,'Tenfold link HTTP '+link.status);
+            console.log(MODE==='approve'?'One browser request approved for five minutes':'ChatGPT link revoked');
+          } else if(MODE==='pair'){
             ensure(/^[a-f0-9]{32}$/.test(CF_ID) && CF_TOKEN.length>=32,'Check deployment credentials');
             const {seal}=await import('./setup.mjs');
             const packet=await seal(process.env.PUBLIC_CODE.trim(),R);
@@ -85,7 +93,7 @@ jobs:
             if(MODE==='initialize') metadata.migrations={new_tag:'v1',steps:[{new_sqlite_classes:['PrintQueue']}]};
             const body=new FormData();
             body.set('metadata',new Blob([JSON.stringify(metadata)],{type:'application/json'}),'metadata.json');
-            for(const file of ['worker.mjs','push.mjs','queue.mjs','setup.mjs']){
+            for(const file of ['worker.mjs','push.mjs','queue.mjs','setup.mjs','oauth.mjs']){
               body.set(file,new Blob([readFileSync(file)],{type:'application/javascript+module'}),file);
             }
             const upload=await fetch('https://api.cloudflare.com/client/v4/accounts/'+CF_ID+'/workers/scripts/tenfold',{
@@ -106,6 +114,15 @@ jobs:
           const test=async()=>{
             const h=await probe('/health',null,undefined,200);
             ensure(h.service==='Tenfold' && h.version===1,'Unexpected health response');
+            const metadata=await probe('/.well-known/oauth-protected-resource/mcp',null,undefined,200);
+            ensure(metadata.resource===ORIGIN+'/mcp' && metadata.authorization_servers[0]===ORIGIN,'Resource mismatch');
+            const issuer=await probe('/.well-known/oauth-authorization-server',null,undefined,200);
+            ensure(issuer.issuer===ORIGIN && issuer.code_challenge_methods_supported.includes('S256'),'Issuer mismatch');
+            const init=await probe('/mcp',P,{jsonrpc:'2.0',id:2,method:'initialize',params:{protocolVersion:'2025-11-25'}},200);
+            ensure(init.result?.serverInfo?.version==='0.2.0','Old Worker');
+            const tools=await probe('/mcp',P,{jsonrpc:'2.0',id:3,method:'tools/list'},200);
+            ensure(tools.result?.tools?.length===4 && tools.result.tools.every(t=>t.securitySchemes[0]?.type==='oauth2'),'Tool discovery failed');
+            console.log('OAuth metadata, MCP initialization and four tools verified');
             const list={jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'list_letters',arguments:{}}};
             for(const key of [null,R]) await probe('/mcp',key,list,401);
             for(const key of [null,P]) await probe('/device/list',key,{},401);

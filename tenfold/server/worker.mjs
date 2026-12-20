@@ -1,3 +1,4 @@
+import {oauth,challenge,linked,authTransaction} from './oauth.mjs';
 import {setupResponse} from './setup.mjs';
 import {transition, QueueError, styles, fontSizes, designs} from './queue.mjs';
 import {wakePhone} from './push.mjs';
@@ -28,9 +29,12 @@ export default {
       const path=new URL(request.url).pathname;
       if(request.method==='GET' && (path==='/setup' || path==='/setup/packet'))return setupResponse(path,env);
       if (path==='/health' && request.method==='GET') return json({service:'Tenfold',version:1});
+      if(path.startsWith('/.well-known/') || path.startsWith('/oauth/'))return await oauth(request,env,authorized,readJSON);
       const producer=path==='/mcp', receiver=path.startsWith('/device/');
       if(!producer&&!receiver)return json({error:'Not found'},404);
-      if(!await authorized(request,producer?env.PRODUCER_TOKEN:env.RECEIVER_TOKEN))return json({error:'Unauthorized'},401);
+      if(producer){
+        if(!await authorized(request,env.PRODUCER_TOKEN) && !await linked(request,env))return challenge(new URL(request.url).origin);
+      }else if(!await authorized(request,env.RECEIVER_TOKEN))return json({error:'Unauthorized'},401);
       if(request.method!=='POST')return new Response(null,{status:405,headers:{Allow:'POST'}});
       const body=await readJSON(request);
       const queue=env.PRINT_QUEUE.get(env.PRINT_QUEUE.idFromName('tenfold'));
@@ -44,10 +48,14 @@ export default {
         return json(await call(action,action==='claim'?{claim:crypto.randomUUID()}:body));
       }
       const reply=result=>json({jsonrpc:'2.0',id:body.id,result});
-      if(body.method==='notifications/initialized')return new Response(null,{status:202});
-      if(body.method==='initialize')return reply({protocolVersion:'2025-03-26',capabilities:{tools:{}},serverInfo:{name:'Tenfold',version:'0.1.0'}});
+      if(typeof body.method==='string' && body.method.startsWith('notifications/') && !('id' in body))return new Response(null,{status:202});
+      if(body.method==='initialize')return reply({protocolVersion:['2025-11-25','2025-06-18','2025-03-26'].includes(body.params?.protocolVersion)?body.params.protocolVersion:'2025-03-26',capabilities:{tools:{}},serverInfo:{name:'Tenfold',version:'0.2.0'}});
       if(body.method==='ping')return reply({});
-      if(body.method==='tools/list')return reply({tools:toolDefinitions});
+      if(body.method==='tools/list')return reply({tools:toolDefinitions.map(tool=>({
+        ...tool,securitySchemes:[{type:'oauth2',scopes:['tenfold']}],
+        annotations:{readOnlyHint:tool.name==='list_letters',destructiveHint:['cancel_letter','print_letter'].includes(tool.name),
+          openWorldHint:tool.name==='print_letter',idempotentHint:true}
+      }))});
       if(body.method==='tools/call'){
         const action={prepare_letter:'prepare',print_letter:'print',list_letters:'list',cancel_letter:'cancel'}[body.params?.name];
         if(!action)return json({jsonrpc:'2.0',id:body.id,error:{code:-32602,message:'Unknown tool'}});
@@ -70,6 +78,10 @@ export class PrintQueue {
   async fetch(request){
     try{
       const input=await request.json(),action=new URL(request.url).pathname.slice(1);
+      if(action.startsWith('oauth/')){
+        const result=await this.ctx.storage.transaction(tx=>authTransaction(tx,action.slice(6),input));
+        return json(result);
+      }
       if(action==='register'){
         if(!/^[a-f0-9]{32,200}$/.test(input.token||''))throw new QueueError('Invalid push token');
         await this.ctx.storage.put('push-token',input.token);return json({registered:true});

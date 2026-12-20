@@ -12,7 +12,7 @@ test('actual Worker and SQLite queue preserve a letter across restart and do not
   // Test-only credentials, generated here; no live accounts or APNs are contacted.
   const producer=crypto.randomUUID()+crypto.randomUUID(),receiver=crypto.randomUUID()+crypto.randomUUID();
   let runtime;
-  const start=()=>new Miniflare({...convertV4MiniflareOptions({name:'tenfold-test',modules:['worker.mjs','queue.mjs','push.mjs'].map(file=>({type:'ESModule',path:join(root,file)})),modulesRoot:root,
+  const start=()=>new Miniflare({...convertV4MiniflareOptions({name:'tenfold-test',modules:['worker.mjs','queue.mjs','push.mjs','setup.mjs','oauth.mjs'].map(file=>({type:'ESModule',path:join(root,file)})),modulesRoot:root,
     compatibilityDate:'2026-12-01',bindings:{PRODUCER_TOKEN:producer,RECEIVER_TOKEN:receiver},
     durableObjects:{PRINT_QUEUE:{className:'PrintQueue',useSQLite:true}}}),resourcePersistencePath:disk});
   const post=(path,body,key)=>runtime.dispatchFetch('https://tenfold.test'+path,{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body)});
