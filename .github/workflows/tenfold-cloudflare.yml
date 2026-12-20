@@ -1,0 +1,102 @@
+name: Tenfold Cloudflare
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check, deploy, or initialize the empty Tenfold Worker once
+        type: choice
+        options: [check, deploy, initialize]
+        default: check
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: tenfold-cloudflare
+  cancel-in-progress: false
+jobs:
+  delivery:
+    if: >-
+      github.repository == 'Sync-Sun-Suu/10-s_lab' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.actor &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: tenfold/server
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify queue and Worker
+        run: node --test test/*.test.mjs
+      - name: Deploy only to the designated Worker and verify without printing
+        env:
+          MODE: ${{ inputs.mode }}
+          CF_ID: ${{ secrets.TENFOLD_CF_ACCOUNT_ID }}
+          CF_TOKEN: ${{ inputs.mode != 'check' && secrets.TENFOLD_CF_API_TOKEN || '' }}
+          ORIGIN: ${{ secrets.TENFOLD_CF_ORIGIN }}
+          PRODUCER_TOKEN: ${{ secrets.TENFOLD_PRODUCER_TOKEN }}
+          RECEIVER_TOKEN: ${{ secrets.TENFOLD_RECEIVER_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {setTimeout as sleep} from 'node:timers/promises';
+          const {MODE,CF_ID,CF_TOKEN,ORIGIN,PRODUCER_TOKEN:P,RECEIVER_TOKEN:R}=process.env;
+          const ensure=(ok,msg)=>{if(!ok)throw Error(msg)};
+          ensure(['check','deploy','initialize'].includes(MODE),'Invalid mode');
+          ensure(createHash('sha256').update(ORIGIN).digest('hex')==='a5c39dc41f00207701dfbaf45cdbf27ca9905ea9d918cd2defde696b6f97368c','Wrong destination');
+          ensure(P.length>=32 && R.length>=32 && P!==R,'Check delivery credentials');
+          if(MODE!=='check'){
+            ensure(/^[a-f0-9]{32}$/.test(CF_ID) && CF_TOKEN.length>=32,'Check deployment credentials');
+            const config=readFileSync('wrangler.toml','utf8');
+            const date=config.match(/^compatibility_date = "([0-9-]+)"/m)?.[1];
+            ensure(date && config.includes('name = "tenfold"') && config.includes('new_sqlite_classes = ["PrintQueue"]'),'Review migration settings');
+            const metadata={
+              main_module:'worker.mjs', compatibility_date:date,
+              keep_bindings:['secret_text'],
+              bindings:[
+                {type:'durable_object_namespace',name:'PRINT_QUEUE',class_name:'PrintQueue'},
+                {type:'secret_text',name:'PRODUCER_TOKEN',text:P},
+                {type:'secret_text',name:'RECEIVER_TOKEN',text:R}
+              ]
+            };
+            if(MODE==='initialize') metadata.migrations={new_tag:'v1',steps:[{new_sqlite_classes:['PrintQueue']}]};
+            const body=new FormData();
+            body.set('metadata',new Blob([JSON.stringify(metadata)],{type:'application/json'}),'metadata.json');
+            for(const file of ['worker.mjs','push.mjs','queue.mjs']){
+              body.set(file,new Blob([readFileSync(file)],{type:'application/javascript+module'}),file);
+            }
+            const upload=await fetch('https://api.cloudflare.com/client/v4/accounts/'+CF_ID+'/workers/scripts/tenfold',{
+              method:'PUT',headers:{authorization:'Bearer '+CF_TOKEN},redirect:'error',body
+            });
+            const outcome=await upload.json().catch(()=>({}));
+            const codes=outcome.errors?.map(e=>Number(e.code)).join(',');
+            ensure(upload.ok && outcome.success,'Cloudflare upload HTTP '+upload.status+' codes '+codes);
+            console.log('Tenfold deployment accepted');
+          }
+          const probe=async(path,key,payload,status)=>{
+            const headers={'Content-Type':'application/json'};
+            if(key) headers.authorization='Bearer '+key;
+            const res=await fetch(ORIGIN+path,{method:payload?'POST':'GET',body:JSON.stringify(payload),headers,redirect:'error',signal:AbortSignal.timeout(10000)});
+            ensure(res.status===status,path+' expected '+status+' got '+res.status);
+            return res.json();
+          };
+          const test=async()=>{
+            const h=await probe('/health',null,undefined,200);
+            ensure(h.service==='Tenfold' && h.version===1,'Unexpected health response');
+            const list={jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'list_letters',arguments:{}}};
+            for(const key of [null,R]) await probe('/mcp',key,list,401);
+            for(const key of [null,P]) await probe('/device/list',key,{},401);
+            const rpc=await probe('/mcp',P,list,200);
+            ensure(!rpc.result?.isError && Array.isArray(JSON.parse(rpc.result.content[0].text)),'Producer read failed');
+            const jobs=await probe('/device/list',R,{},200);
+            ensure(Array.isArray(jobs),'Device read failed');
+            console.log('Health, credential separation and both queue reads passed');
+            if(jobs.length===0) console.log('Queue is empty');
+          };
+          for(let n=0;n<8;n++){
+            try {await test(); break} catch(e) {if(n===7) throw e; await sleep(4000)}
+          }
+          JS
