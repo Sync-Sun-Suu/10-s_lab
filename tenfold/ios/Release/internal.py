@@ -19,9 +19,32 @@ BUNDLE = "app.tenfold.personal"
 RELEASE = Path(__file__).resolve().parent
 
 
+def export_failure(output):
+    # CI logs are public. Only emit fixed labels, never a line of Xcode output.
+    markers = {
+        "profile missing": ("no profiles for", "requires a provisioning profile", "no provisioning profile"),
+        "profile mismatch": ("doesn't include", "doesn't support", "doesn't match", "does not include"),
+        "signing identity": ("no signing certificate", "private key", "distribution certificate"),
+        "account": ("no accounts", "no account for", "not logged in", "session has expired"),
+        "entitlements": ("entitlement", "push notifications"),
+        "internal testing": ("testflightinternaltestingonly", "internal testing only"),
+        "export options": ("exportoptionsplist", "exportoptions.plist", "export options", "expected one of"),
+        "team": ("no team", "select a development team", "requires a development team"),
+        "archive": ("not a single-bundle", "not an ios app archive", "malformed archive"),
+        "signing tool": ("codesign failed", "errsecinternalcomponent", "code signing failed"),
+        "permissions": ("permission denied", "operation not permitted"),
+        "network": ("network connection", "internet connection", "timed out"),
+    }
+    data = output.lower()
+    return ", ".join(label for label, keys in markers.items()
+                     if any(k.encode() in data for k in keys)) or "other export error"
+
+
 def run(*args, cwd=None):
     # Keep security arguments and tool output (which can contain identities) out of public logs.
     result = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if result.returncode and args[:2] == ("xcodebuild", "-exportArchive"):
+        require(False, "IPA export: " + export_failure(result.stdout + result.stderr))
     require(result.returncode == 0, f"{args[0]} failed during the indicated phase")
     return result.stdout
 
@@ -110,7 +133,9 @@ def build_ipa(work, build, destination):
         ent_path = work / "production.entitlements"
         ent_path.write_bytes(plistlib.dumps(ent))
         options = work / "options.plist"
-        options.write_bytes(plistlib.dumps(export_options(team, profile_id, fingerprint)))
+        # Use the same verified profile name and distribution selector as archive.
+        # The exported certificate and embedded profile must still match byte for byte.
+        options.write_bytes(plistlib.dumps(export_options(team, decoded["Name"], "Apple Distribution")))
         archive = work / "Tenfold.xcarchive"
         print("Archiving the signed release", flush=True)
         run("xcodebuild", "-quiet", "-project", "Tenfold.xcodeproj", "-scheme", "Tenfold",
