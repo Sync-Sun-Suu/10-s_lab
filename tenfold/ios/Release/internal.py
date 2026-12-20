@@ -86,7 +86,8 @@ def export_options(team, profile_id, fingerprint):
 def check_signature(app, build, team, profile, fingerprint, work):
     verify(app, build)
     run("codesign", "--verify", "--deep", "--strict", app)
-    ent = plistlib.loads(run("codesign", "-d", "--entitlements", "-", app))
+    # The default display format for DER entitlements is human-readable, not a plist.
+    ent = plistlib.loads(run("codesign", "-d", "--entitlements", "-", "--xml", app))
     verify_entitlements(ent, team)
     embedded = app / "embedded.mobileprovision"
     require(embedded.read_bytes() == profile.read_bytes(), "embedded profile mismatch")
