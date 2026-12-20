@@ -56,7 +56,9 @@ button{width:100%;background:#d5e976;border:0;color:inherit;padding:1em;font:bol
 <code>${fp}</code><p>${retry?'承認を待っています。承認の連絡が来たら、もう一度押してね。':'10から承認の連絡が来たら、下のボタンを一度押してね。'}</p>
 <form method="post"><button type="submit" name="confirm" value="${fp}">接続を許可する</button></form>
 <footer><p>この操作で紙は出ません。中止するには画面を閉じてください。照合番号の有効時間は10分です。</p></footer></html>`;
-  return new Response(html,{headers:{...securityHeaders,'Content-Type':'text/html; charset=utf-8',
+  // no-referrer would force Origin: null on the consent POST. Send only the
+  // origin on this page. The 303 response still suppresses all referrer data.
+  return new Response(html,{headers:{...securityHeaders,'Referrer-Policy':'strict-origin','Content-Type':'text/html; charset=utf-8',
     ...(retry?{}:{'Set-Cookie':cookie+'='+nonce+'; Path=/; Max-Age=600; Secure; HttpOnly; SameSite=Lax'})}});
 }
 async function form(req){

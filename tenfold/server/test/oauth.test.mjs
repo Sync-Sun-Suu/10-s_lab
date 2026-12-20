@@ -30,6 +30,7 @@ function harness(){
     const args={client_id,redirect_uri,resource,scope:'tenfold',response_type:'code',state,code_challenge_method:'S256',code_challenge:hash(code_verifier)};
     const url='/oauth/authorize?'+new URLSearchParams(args),r=await get(url);
     assert.equal(r.status,200);
+    assert.equal(r.headers.get('referrer-policy'),'strict-origin');
     const cookie=r.headers.get('set-cookie').split(';')[0],html=await r.text(),fingerprint=html.match(/<code>([a-f0-9]{32})<\/code>/)[1];
     assert.ok(![P,R,code_verifier,cookie,state].some(s=>html.includes(s)));
     const consent=(target=url,from=origin)=>get(target,{method:'POST',headers:{cookie,origin:from},body:new URLSearchParams({confirm:fingerprint})});
@@ -37,6 +38,7 @@ function harness(){
     const link=async()=>{
       assert.equal((await approve()).status,200);
       const result=await consent();assert.equal(result.status,303);
+      assert.equal(result.headers.get('referrer-policy'),'no-referrer');
       const u=new URL(result.headers.get('location'));
       assert.equal(u.origin+u.pathname,redirect_uri);assert.equal(u.searchParams.get('iss'),origin);assert.equal(u.searchParams.get('state'),state);
       return {grant_type:'authorization_code',code:u.searchParams.get('code'),client_id,redirect_uri,code_verifier,resource};
@@ -63,6 +65,7 @@ test('approval binds a single browser, redirect, PKCE and resource',async()=>{
   assert.equal((await a.consent()).headers.get('location'),null);
   assert.equal((await a.approve()).status,200);
   assert.equal((await b.consent()).headers.get('location'),null);
+  assert.equal((await a.consent(a.url,'null')).status,403);
   assert.equal((await a.consent(a.url,'https://other.invalid')).status,403);
   assert.equal((await a.consent(a.url+'&state=changed')).status,400);
   for(const variants of [{resource:'https://other.invalid'},{redirect_uri:'https://other.invalid'},{code_challenge_method:'plain'},{scope:'admin'}])
