@@ -4,11 +4,23 @@ on:
     branches: [main]
     paths: ['tenfold/**', '.github/workflows/tenfold-ios.yml']
   workflow_dispatch:
+    inputs:
+      delivery_mode:
+        description: Internal TestFlight (checks never access signing credentials)
+        required: true
+        type: choice
+        default: checks
+        options: [checks, sign, validate, upload]
+      build_number:
+        description: Positive build number (use a fresh one for each upload)
+        required: true
+        type: string
+        default: '1'
 permissions:
   contents: read
 concurrency:
-  group: tenfold-ios-${{ github.ref }}
-  cancel-in-progress: true
+  group: tenfold-ios-${{ github.ref }}-${{ inputs.delivery_mode || 'checks' }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 jobs:
   delivery:
     runs-on: ubuntu-latest
@@ -26,6 +38,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run test:runtime
+      - name: Check internal release policy (fixtures only)
+        working-directory: tenfold/ios
+        run: |
+          python3 Release/test_internal.py
+          node --test Release/deliver.test.mjs
   build:
     runs-on: macos-26
     timeout-minutes: 25
@@ -69,3 +86,46 @@ jobs:
             tenfold/ios/test.log
             tenfold/ios/proofs/
           retention-days: 14
+  internal:
+    needs: [delivery, build]
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'Sync-Sun-Suu/10-s_lab' && github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.actor &&
+      github.run_attempt == '1' &&
+      (inputs.delivery_mode == 'sign' || inputs.delivery_mode == 'validate' || inputs.delivery_mode == 'upload')
+    runs-on: macos-26
+    timeout-minutes: 45
+    concurrency:
+      group: tenfold-internal-release
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: tenfold/ios
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Generate clean project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Sign and verify internal IPA
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+          TENFOLD_PROFILE_B64: ${{ secrets.TENFOLD_PROFILE_B64 }}
+          TENFOLD_P12_B64: ${{ secrets.TENFOLD_P12_B64 }}
+          TENFOLD_P12_PASSWORD: ${{ secrets.TENFOLD_P12_PASSWORD }}
+        run: python3 Release/internal.py "$BUILD_NUMBER"
+      - name: Confirm app and validate (upload only when selected)
+        if: inputs.delivery_mode == 'validate' || inputs.delivery_mode == 'upload'
+        env:
+          MODE: ${{ inputs.delivery_mode }}
+          TENFOLD_APP_ID: ${{ secrets.TENFOLD_APP_ID }}
+          TENFOLD_ISSUER_ID: ${{ secrets.TENFOLD_ISSUER_ID }}
+          TENFOLD_KEY_ID: ${{ secrets.TENFOLD_KEY_ID }}
+          TENFOLD_P8: ${{ secrets.TENFOLD_P8 }}
+        run: node Release/deliver.mjs "$MODE"
+      - name: Discard temporary IPA
+        if: always()
+        run: rm -f "${RUNNER_TEMP:?}/Tenfold.ipa"
