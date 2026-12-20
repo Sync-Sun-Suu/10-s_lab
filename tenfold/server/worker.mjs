@@ -1,3 +1,4 @@
+import {setupResponse} from './setup.mjs';
 import {transition, QueueError, styles, fontSizes, designs} from './queue.mjs';
 import {wakePhone} from './push.mjs';
 const json = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -25,6 +26,7 @@ export default {
   async fetch(request,env) {
     try {
       const path=new URL(request.url).pathname;
+      if(request.method==='GET' && (path==='/setup' || path==='/setup/packet'))return setupResponse(path,env);
       if (path==='/health' && request.method==='GET') return json({service:'Tenfold',version:1});
       const producer=path==='/mcp', receiver=path.startsWith('/device/');
       if(!producer&&!receiver)return json({error:'Not found'},404);
