@@ -6,6 +6,60 @@ final class LetterTests: XCTestCase {
     private func letter(style: String = "handletter", signature: String = "10", design: String = "together", size: Int = 22) -> Letter {
         Letter(id:"test", title:"A little more.", body:"なんでもない日の、\nなんでもないひとことを。\n\n紙になったら、\n少しだけ特別になる。", signature:signature, style:style, state:"queued", fontSize:size, design:design, paperDate:"2026-12-10")
     }
+    func testTransferCurvesAndSavedPreference() throws {
+        let id = "test.ink." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: id))
+        defer { defaults.removePersistentDomain(forName: id) }
+        XCTAssertEqual(PrintDensity.current(in: defaults), .standard)
+        defaults.set("invalid", forKey: PrintDensity.key)
+        XCTAssertEqual(PrintDensity.current(in: defaults), .standard)
+        let ramp = (0...255).map { UInt8($0) }
+        XCTAssertEqual(PrintDensity.light.apply(to: ramp), ramp)
+        var previous = ramp
+        var levels = Set<UInt8>()
+        for density in PrintDensity.allCases {
+            defaults.set(density.rawValue, forKey: PrintDensity.key)
+            XCTAssertEqual(PrintDensity.current(in: defaults), density)
+            let result = density.apply(to: ramp)
+            XCTAssertEqual(result.first, 0)
+            XCTAssertEqual(result.last, 255)
+            XCTAssertEqual(result, result.sorted())
+            XCTAssertTrue(zip(result, previous).allSatisfy { $0.0 >= $0.1 })
+            levels.insert(result[64] >> 4)
+            previous = result
+        }
+        XCTAssertEqual(levels.count, 4)
+    }
+    @MainActor func testInkLevelsSurviveFourBitPacking() throws {
+        let job = letter()
+        let original = try LetterRenderer.pixels(job, density: .light)
+        var last = -1
+        for density in PrintDensity.allCases {
+            let pixels = try LetterRenderer.pixels(job, density: density)
+            XCTAssertEqual(pixels.count, original.count)
+            XCTAssertTrue(pixels == density.apply(to: original))
+            let total = pixels.reduce(0) { $0 + Int($1 >> 4) }
+            XCTAssertGreaterThan(total, last)
+            last = total
+            let chunks = try X6hProtocol.chunks(pixels)
+            XCTAssertLessThan(Double(chunks.count) * 0.008, 15)
+            print("Tenfold \(density.rawValue): \(total) ink units, \(chunks.count) chunks")
+        }
+    }
+    @MainActor func testSingleComparisonStrip() throws {
+        let proof = try InkProof.pixels()
+        XCTAssertEqual(proof.count, 384 * (32 + 4 * InkProof.rowHeight))
+        XCTAssertFalse(try X6hProtocol.chunks(proof).isEmpty)
+        var last = 0
+        for index in 0..<4 {
+            let start = 16 + index * InkProof.rowHeight
+            let sample = proof[((start + 32) * 384)..<((start + 78) * 384)]
+            let total = sample.reduce(0) { $0 + Int($1 >> 4) }
+            XCTAssertGreaterThan(total, last)
+            last = total
+        }
+        keepProof(proof, name: "Tenfold density comparison")
+    }
     @MainActor func testFontsAndPaperDesignsProducePrintableRows() throws {
         for style in PaperStyle.allCases {
             for design in ["plain","grid","frame","coffee","together"] {
@@ -36,10 +90,13 @@ final class LetterTests: XCTestCase {
         // This measures only the deliberate pacing, not real radio or HTTP latency.
         XCTAssertLessThan(pacing,15,"This short letter must leave room within the push execution budget")
         print("TENFOLD native sample: \(pixels.count/384) rows, \(chunks.count) chunks, \(pacing)s minimum pacing")
+        keepProof(pixels, name: "Tenfold native print proof")
+    }
+    @MainActor private func keepProof(_ pixels: [UInt8], name: String) {
         let gray=pixels.map{255-$0}
         let provider=CGDataProvider(data:Data(gray) as CFData)!
         let image=CGImage(width:384,height:gray.count/384,bitsPerComponent:8,bitsPerPixel:8,bytesPerRow:384,space:CGColorSpaceCreateDeviceGray(),bitmapInfo:CGBitmapInfo(rawValue:0),provider:provider,decode:nil,shouldInterpolate:false,intent:.defaultIntent)!
-        let proof=XCTAttachment(image:UIImage(cgImage:image));proof.name="Tenfold native print proof";proof.lifetime = .keepAlways
+        let proof=XCTAttachment(image:UIImage(cgImage:image));proof.name=name;proof.lifetime = .keepAlways
         add(proof)
     }
     @MainActor func testOversizedLetterFailsBeforeBluetooth() {

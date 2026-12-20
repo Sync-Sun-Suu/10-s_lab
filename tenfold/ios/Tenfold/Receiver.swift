@@ -22,6 +22,9 @@ enum ReceiverKey {
     let printer = Printer()
     @Published var letters: [Letter] = []
     @Published var busy = false
+    @Published private(set) var printingLetter = false
+    @Published private(set) var printingProof = false
+    @Published private(set) var proofMessage = ""
     @Published var enabled = false
     @Published var message = "10から届く、次の一枚。"
     @Published var endpoint = UserDefaults.standard.string(forKey:"endpoint") ?? ""
@@ -81,6 +84,29 @@ enum ReceiverKey {
         if let pending { try JSONEncoder().encode(pending).write(to:pendingURL,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication]) }
         else if FileManager.default.fileExists(atPath:pendingURL.path) { try FileManager.default.removeItem(at:pendingURL) }
     }
+    // Only a local, explicit tap can start a proof. Share the delivery lock
+    // but never claim a job, save an envelope, or replay a partial strip.
+    func printInkProof() async {
+        guard !busy, !printingProof, pending == nil, !letters.contains(where: { $0.state == "uncertain" }) else {
+            proofMessage = "Letters で手紙の状態を確認してね。"
+            return
+        }
+        guard printer.ready else {
+            proofMessage = "Letters でプリンタをつないでね。"
+            return
+        }
+        busy = true
+        printingProof = true
+        proofMessage = "濃さの見本を送っています。"
+        defer { printingProof = false; busy = false }
+        do {
+            let pixels = try InkProof.pixels()
+            try await printer.send(pixels)
+            proofMessage = "見本を送信しました。紙で見比べてね。"
+        } catch {
+            proofMessage = "送信が止まりました。紙を確認してね。"
+        }
+    }
     func receive() async {
         guard enabled,!busy else { return };busy=true
         defer { busy=false;if taskID != .invalid { UIApplication.shared.endBackgroundTask(taskID);taskID = .invalid } }
@@ -98,11 +124,12 @@ enum ReceiverKey {
             // printer the user already selected; readiness starts receive() again.
             printer.reconnectSavedPrinter()
             guard printer.ready else { message="プリンタにつながると、手紙を受け取れます。";return }
+            if message == "プリンタにつながると、手紙を受け取れます。" { message = "10から届く、次の一枚。" }
             let data=try await request("claim")
             guard let job=try JSONDecoder().decode(Letter?.self,from:data) else { return }
             // Build the raster before recording that paper might have started.
             let pixels: [UInt8]
-            do { pixels=try LetterRenderer.pixels(job) }
+            do { pixels=try LetterRenderer.pixels(job, density: PrintDensity.current()) }
             catch {
                 _=try await request("reject",["id":job.id,"claim":job.claim ?? "","error":String(error.localizedDescription.prefix(200))])
                 message=error.localizedDescription
@@ -121,6 +148,8 @@ enum ReceiverKey {
             }
             message="10の言葉を、紙へ送っています。"
             do {
+                printingLetter = true
+                defer { printingLetter = false }
                 try await printer.send(pixels)
                 pending?.outcome="sent";try persist()
                 message="一枚、送信できました。"

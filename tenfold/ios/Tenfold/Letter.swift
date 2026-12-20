@@ -70,7 +70,7 @@ enum LetterRenderer {
         cg.move(to: CGPoint(x: 14, y: 4)); cg.addCurve(to: CGPoint(x: 14, y: -6), control1: CGPoint(x: 8, y: 0), control2: CGPoint(x: 20, y: -2)); cg.strokePath()
     }
     // Exact typesetting, not generated artwork. Printer darkness is 0=white.
-    @MainActor static func pixels(_ letter: Letter) throws -> [UInt8] {
+    @MainActor static func pixels(_ letter: Letter, density: PrintDensity = .standard) throws -> [UInt8] {
         let style = PaperStyle(rawValue: letter.style) ?? .letter
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineSpacing = style == .research ? 7 : 12
@@ -115,7 +115,7 @@ enum LetterRenderer {
             }
             text.draw(in: CGRect(x: 28, y: 28, width: 328, height: CGFloat(height - 56)))
         }
-        return try darkness(image)
+        return density.apply(to: try darkness(image))
     }
     static func darkness(_ image: UIImage) throws -> [UInt8] {
         guard let cg = image.cgImage else { throw PrintProblem.message("印刷する紙を組めなかった。") }

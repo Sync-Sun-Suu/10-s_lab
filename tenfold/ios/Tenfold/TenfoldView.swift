@@ -89,9 +89,9 @@ struct TenfoldView: View {
             }
             VStack(alignment:.leading,spacing:22) {
                 Text("A NOTE FOR YOU").font(.system(size:10,design:.monospaced)).tracking(2)
-                Text(receiver.busy ? "いま、紙になるところ。":"次の一枚を、ここに。").font(.system(size:29,design:.serif))
+                Text(receiver.printingLetter ? "いま、紙になるところ。":"次の一枚を、ここに。").font(.system(size:29,design:.serif))
                 Text(receiver.message).font(.system(size:14)).lineSpacing(7)
-                if receiver.busy {
+                if receiver.printingLetter {
                     ProgressView(value:printer.progress).tint(ink)
                     Button("送信を止める") { printer.stop() }.font(.system(size:13))
                 } else { Text("— 10").font(.system(size:22,design:.serif)).italic() }
@@ -144,19 +144,81 @@ struct TenfoldView: View {
     private var settings: some View {
         VStack(alignment:.leading,spacing:20) {
             Text("Make yourself at home.").font(.system(size:26,design:.serif)).italic()
+            InkSettings(receiver: receiver, printer: printer)
+            Divider()
             Text("最初の接続").font(.headline)
             TextField("Tenfoldの接続先",text:$endpoint).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL).textFieldStyle(.roundedBorder)
             SecureField("受信用キー",text:$key).textFieldStyle(.roundedBorder)
             Button("接続設定を保存") {
-                do { try receiver.configure(url:endpoint,key:key);key="";configMessage="保存しました" } catch { configMessage=error.localizedDescription }
-            }.buttonStyle(.borderedProminent)
+                do { try receiver.configure(url:endpoint,key:key);key="";configMessage="受信用キーは保存済みです。入力欄は空に戻ります。" } catch { configMessage=error.localizedDescription }
+            }.buttonStyle(.borderedProminent).foregroundStyle(Color.white).tint(ink)
             Text(configMessage).font(.system(size:12))
             Text("印刷中の手紙は、別のアプリへ移っても送信を続ける設計です。動作はiPhoneでの確認が必要です。通知が届かなかった手紙は、次に開いたときに受け取ります。").font(.system(size:13)).lineSpacing(6)
-            Text("Tenfold / first native build").font(.system(size:11,design:.monospaced)).foregroundStyle(ink.opacity(0.5))
-        }.onAppear { endpoint=receiver.endpoint }
+            Text("Tenfold / build " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "–")).font(.system(size:11,design:.monospaced)).foregroundStyle(ink.opacity(0.5))
+        }.onAppear {
+            endpoint=receiver.endpoint
+            if !endpoint.isEmpty, ReceiverKey.read() != nil {
+                configMessage="受信用キーは保存済みです。入力欄は空のままで大丈夫。"
+            }
+        }
     }
     private func stateLabel(_ state:String)->String {
         ["draft":"下書き","queued":"待っています","claimed":"受け取り中","sending":"送信中","sent":"送信済み","uncertain":"紙を確認","cancelled":"終了","failed":"印刷できませんでした"][state] ?? state
     }
     private func sizeName(_ size:Int)->String { [18:"小さめ",22:"ふつう",26:"大きめ",30:"特大"][size] ?? "ふつう" }
+}
+
+private struct InkSettings: View {
+    @ObservedObject var receiver: Receiver
+    @ObservedObject var printer: Printer
+    @AppStorage(PrintDensity.key) private var density: PrintDensity = .standard
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("印刷の濃さ").font(.headline)
+                Spacer()
+                Text("INK / 04").font(.system(size: 11, design: .monospaced)).tracking(1)
+            }
+            VStack(spacing: 4) {
+                ForEach(PrintDensity.allCases, id: \.rawValue) { option in
+                    Button { density = option } label: {
+                        HStack(spacing: 12) {
+                            Circle().fill(ink.opacity(option.swatch))
+                                .frame(width: 14, height: 14)
+                            Text(option.label).font(.body)
+                            Spacer(minLength: 4)
+                            if option == .blackCoffee { Image(systemName: "cup.and.saucer.fill") }
+                            if option == density { Image(systemName: "checkmark") }
+                        }
+                        .padding(.horizontal, 14).frame(minHeight: 44)
+                        .background(option == density ? lime.opacity(0.65) : Color.white.opacity(0.65),
+                                    in: RoundedRectangle(cornerRadius: 5))
+                        .contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityAddTraits(option == density ? .isSelected : [])
+                }
+            }
+            Text("選ぶと自動で保存。次に印刷する手紙から変わります。最初の一枚と同じ濃さは「薄め」。")
+                .font(.footnote).lineSpacing(4).foregroundStyle(ink.opacity(0.8))
+            if receiver.printingProof {
+                ProgressView(value: printer.progress).tint(ink)
+                Button("試し刷りを止める") { printer.stop() }
+            } else {
+                Button { Task { await receiver.printInkProof() } } label: {
+                    HStack {
+                        Image(systemName: "printer")
+                        Text("4段階を一枚に試し刷り")
+                        Spacer(minLength: 4)
+                    }.font(.subheadline.weight(.medium)).foregroundStyle(Color.white)
+                        .padding(14).background(ink, in: RoundedRectangle(cornerRadius: 5))
+                }.buttonStyle(.plain).disabled(!printer.ready || receiver.busy)
+                    .opacity(printer.ready ? 1 : 0.55)
+            }
+            if !printer.ready {
+                Text("試し刷りは Letters でプリンタをつないでから。").font(.footnote)
+            } else if !receiver.proofMessage.isEmpty {
+                Text(receiver.proofMessage).font(.footnote)
+            }
+        }
+    }
 }
