@@ -9,12 +9,12 @@
   "theme_color": "#102336",
   "icons": [
     {
-      "src": "colab.png",
+      "src": "colab.png?v=2",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "apple-touch-icon.png",
+      "src": "apple-touch-icon.png?v=2",
       "sizes": "180x180",
       "type": "image/png"
     }

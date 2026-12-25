@@ -1,7 +1,7 @@
-const CACHE='pocket-lab-colab-v1';
-const files=['./','./colab.png','./apple-touch-icon.png','./manifest.webmanifest','./preview.jpg'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(files))));
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+const CACHE='pocket-lab-colab-v2';
+const files=['./','./colab.png?v=2','./apple-touch-icon.png?v=2','./manifest.webmanifest?v=2','./preview.jpg'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(files.map(file=>new Request(new URL(file,self.registration.scope),{cache:'reload'}))))));
+self.addEventListener('activate',e=>e.waitUntil(Promise.all([caches.delete('pocket-lab-colab-v1'),self.clients.claim()])));
 self.addEventListener('fetch',e=>{
  const r=e.request;
  if(r.method!=='GET'||!r.url.startsWith(self.registration.scope))return;

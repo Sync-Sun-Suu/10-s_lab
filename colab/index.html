@@ -10,9 +10,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#102336">
-<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-<link rel="icon" type="image/png" href="./colab.png">
-<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" href="./colab.png?v=2">
+<link rel="manifest" href="./manifest.webmanifest?v=2">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#102336;color:#fff2d3;font-family:Georgia,'Yu Mincho',serif;overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -284,7 +284,7 @@ function crab(t){
  tr(s*29,0,0,s,1);
  let h=sin(t*2+s)*2;
  path('M9 4Q17 -27 36 -26',null,'#d87a1c',2.7);ball(36,-26,3,3);
- tr(0,h);ball(0,-5,16,22);
+ tr(-11,h,0,1.2);
  let blink=joy>.68&&kind==='coffee'||t%4.6<.14||t%9.2>8.92;
  if(blink)path('M-9 -3Q0 -15 9 -3',null,'#3e1c16',3);
  else{tr(s*look*2,-6);el(0,0,10.8,14.6,lin(-14,15,'#251721','#301b21','#804319'),'#ffecac',1.5);
