@@ -1,0 +1,19 @@
+const CACHE='pocket-lab-colab-v1';
+const files=['./','./colab.png','./apple-touch-icon.png','./manifest.webmanifest','./preview.jpg'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(files))));
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',e=>{
+ const r=e.request;
+ if(r.method!=='GET'||!r.url.startsWith(self.registration.scope))return;
+ const url=new URL(r.url);
+ const key=r.mode==='navigate'&&['','index.html'].includes(url.pathname.slice(new URL(self.registration.scope).pathname.length))?self.registration.scope:r.url;
+ if(!files.some(file=>new URL(file,self.registration.scope).href===key))return;
+ e.respondWith((async()=>{
+ const cache=await caches.open(CACHE);
+ try{
+   const result=await fetch(r);
+   if(result.ok)await cache.put(key,result.clone());
+   return result;
+ }catch(err){return await cache.match(key)||Response.error()}
+ })());
+});

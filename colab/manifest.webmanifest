@@ -1,0 +1,22 @@
+{
+  "name": "Colab",
+  "short_name": "Colab",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#102336",
+  "theme_color": "#102336",
+  "icons": [
+    {
+      "src": "colab.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
